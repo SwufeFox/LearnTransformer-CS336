@@ -1,0 +1,5 @@
+node_modules/
+out/
+.ak-blog-output.json
+.DS_Store
+*.log

@@ -1,0 +1,50 @@
+# 类型化 CS336
+
+用 Java 21 的强类型接口把 Stanford [CS336: Language Modeling from Scratch](https://cs336.stanford.edu/) 重讲一遍。
+Python 版课程关心的是「跑得起来」，这里关心的是「类型上说不说得通」：一次一个核心概念，先定义类型，再谈实现。
+
+这是 [`@swufefox/ak-blog`](https://github.com/SwufeFox/ak-blog) 的**内容仓库**，不含模板源码，也不需要 `package.json`。
+
+## 结构
+
+```text
+posts/
+  cs336-01-language-model.md    # 第一课：定义语言模型
+  en/                           # 英文翻译（同名文件互为翻译，暂缺）
+images/
+  favicon.svg
+site.json                       # 站点标题、简介、图标
+```
+
+文章正文支持 GFM、KaTeX 公式，以及模板自带的 `data` / `stats` / `mermaid` / `sketch` / `echarts` 围栏，
+写法见 [docs/writing.md](https://github.com/SwufeFox/ak-blog/blob/main/docs/writing.md)。
+
+## 构建
+
+```sh
+npx --yes @swufefox/ak-blog build --content . --out ./out
+```
+
+产物是纯静态文件（HTML / CSS / JS / 图片 / RSS），不需要 Node 服务。
+
+部署到 Cloudflare Pages 时连接本仓库，设置：
+
+| 设置 | 值 |
+| --- | --- |
+| Framework preset | None |
+| Build command | `npx --yes @swufefox/ak-blog build --content . --out out` |
+| Build output directory | `out` |
+| 环境变量 | `NEXT_PUBLIC_SITE_URL=https://你的域名` |
+
+`site.json` 里没有写 `url`，构建前用 `NEXT_PUBLIC_SITE_URL` 指定正式域名，canonical、RSS 和 sitemap 都读它。
+
+## 系列进度
+
+| 课 | 主题 | 状态 |
+| --- | --- | --- |
+| 01 | 定义语言模型：类型签名与概率分布 | 已发布 |
+| 02 | 只用 `HashMap` 的 n-gram 模型，以及它为什么不够 | 草稿 |
+
+## 许可
+
+文章 CC BY-NC-SA 4.0；代码示例 MIT。
