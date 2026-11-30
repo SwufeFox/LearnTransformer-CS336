@@ -17,6 +17,7 @@ posts/
   cs336-06-loss.md              # 第六课：NLL、交叉熵与暴力试探的成本
   cs336-07-gradient.md          # 第七课：数值微分与梯度下降
   cs336-08-autograd.md          # 第八课：链式法则与手写自动微分
+  cs336-09-tensor.md            # 第九课：Tensor、Shape 与 Stride
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -57,7 +58,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 06 | 损失函数：为什么偏偏是对数，而不是平方 | 已发布 |
 | 07 | 导数、梯度与梯度下降：−36 是什么意思 | 已发布 |
 | 08 | 链式法则与计算图：为什么是 `+=` 而不是 `=` | 已发布 |
-| 09 | 张量与形状系统：为什么需要 Tensor | 草稿 |
+| 09 | 张量只是一个数组加一组 stride，以及把 Shape 写进类型 | 已发布 |
+| 10 | Tensor Operations：reshape、transpose、broadcast、matmul | 草稿 |
 
 ## 许可
 
