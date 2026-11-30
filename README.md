@@ -28,6 +28,7 @@ posts/
   cs336-17-swiglu.md            # 第十七课：GLU、SwiGLU 与 FFN 的参数占比
   cs336-18-lm-head.md           # 第十八课：LM Head、Weight Tying 与完整模型
   cs336-19-teacher-forcing.md   # 第十九课：Teacher Forcing、错位目标与 Batch
+  cs336-20-optimizer.md         # 第二十课：SGD / Momentum / Adam / AdamW 与训练显存
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -79,7 +80,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 17 | SwiGLU：三块权重换一个乘法，FFN 占掉 66.8% 参数 | 已发布 |
 | 18 | LM Head 与 Weight Tying：输入和输出共享同一张表 | 已发布 |
 | 19 | Teacher Forcing：错开一位就是监督信号，Causal Mask 保证不泄漏 | 已发布 |
-| 20 | SGD、Momentum、Adam 与 AdamW | 草稿 |
+| 20 | 优化器：梯度大不代表该跳得远，训练显存是权重的八倍 | 已发布 |
+| 21 | Learning Rate Schedule、Warmup、Cosine Decay 与梯度裁剪 | 草稿 |
 
 ## 许可
 
