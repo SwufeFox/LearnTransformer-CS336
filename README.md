@@ -26,6 +26,7 @@ posts/
   cs336-15-rmsnorm.md           # 第十五课：数值尺度、RMSNorm 与 LayerNorm
   cs336-16-residual.md          # 第十六课：残差连接、残差流与 Pre/Post-Norm
   cs336-17-swiglu.md            # 第十七课：GLU、SwiGLU 与 FFN 的参数占比
+  cs336-18-lm-head.md           # 第十八课：LM Head、Weight Tying 与完整模型
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -75,7 +76,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 15 | RMSNorm：稳定尺度，不必把均值归零 | 已发布 |
 | 16 | 残差连接：每层只该产生一个增量 | 已发布 |
 | 17 | SwiGLU：三块权重换一个乘法，FFN 占掉 66.8% 参数 | 已发布 |
-| 18 | LM Head 与 Weight Tying：把 4096 维变回词表 | 草稿 |
+| 18 | LM Head 与 Weight Tying：输入和输出共享同一张表 | 已发布 |
+| 19 | Teacher Forcing 与 Training Batch | 草稿 |
 
 ## 许可
 
