@@ -11,6 +11,7 @@ Python 版课程关心的是「跑得起来」，这里关心的是「类型上�
 posts/
   cs336-01-language-model.md    # 第一课：定义语言模型
   cs336-02-bigram.md            # 第二课：HashMap + 计数的 Bigram 模型
+  cs336-03-embedding.md         # 第三课：向量、距离、点积与查找表
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -45,7 +46,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | --- | --- | --- |
 | 01 | 定义语言模型：类型签名与概率分布 | 已发布 |
 | 02 | 只用 `HashMap` 的 Bigram：训练就是数数，以及它为什么不够 | 已发布 |
-| 03 | 向量、距离、点积与 Embedding 的起点 | 草稿 |
+| 03 | 向量、距离、点积，以及 Embedding 只是一张查找表 | 已发布 |
+| 04 | 线性层：矩阵乘法为什么是计算主体 | 草稿 |
 
 ## 许可
 
