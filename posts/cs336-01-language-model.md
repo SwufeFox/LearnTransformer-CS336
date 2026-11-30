@@ -1,7 +1,7 @@
 ---
 title: 语言模型只是一个接口：用强类型 Java 重讲 CS336（一）
 description: 不谈神经网络、不谈 Transformer、不谈 GPU，先给语言模型写一个类型签名——TokenSequence 进，概率分布出。CS336 的第一课，在 Java 里只有一个方法。
-date: 2026-12-01
+date: 2026-11-30
 category: CS336
 tags:
   - Java
