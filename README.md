@@ -19,6 +19,7 @@ posts/
   cs336-08-autograd.md          # 第八课：链式法则与手写自动微分
   cs336-09-tensor.md            # 第九课：Tensor、Shape 与 Stride
   cs336-10-tensor-ops.md        # 第十课：reshape / transpose / broadcast / matmul
+  cs336-11-self-attention.md    # 第十一课：点积评分、softmax 与第一个 Self-Attention
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -61,7 +62,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 08 | 链式法则与计算图：为什么是 `+=` 而不是 `=` | 已发布 |
 | 09 | 张量只是一个数组加一组 stride，以及把 Shape 写进类型 | 已发布 |
 | 10 | 改形状不搬数据：四种张量运算与 171.8 亿次浮点 | 已发布 |
-| 11 | 自注意力：从向量加权聚合开始 | 草稿 |
+| 11 | 一个向量两个职责：加权聚合、softmax 与因果约束 | 已发布 |
+| 12 | Q、K、V：把「值得读」和「读什么」拆开 | 草稿 |
 
 ## 许可
 
