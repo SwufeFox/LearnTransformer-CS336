@@ -13,6 +13,7 @@ posts/
   cs336-02-bigram.md            # 第二课：HashMap + 计数的 Bigram 模型
   cs336-03-embedding.md         # 第三课：向量、距离、点积与查找表
   cs336-04-linear-layer.md      # 第四课：线性层、矩阵乘法与仿射变换的塌缩
+  cs336-05-activation.md        # 第五课：ReLU、SiLU 与 MLP
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -49,7 +50,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 02 | 只用 `HashMap` 的 Bigram：训练就是数数，以及它为什么不够 | 已发布 |
 | 03 | 向量、距离、点积，以及 Embedding 只是一张查找表 | 已发布 |
 | 04 | 线性层：矩阵乘法为什么是计算主体，以及堆叠为什么白搭 | 已发布 |
-| 05 | 激活函数：为什么必须引入非线性 | 草稿 |
+| 05 | 激活函数：两个 ReLU 拼出 V 形，以及 ReLU 为什么会死 | 已发布 |
+| 06 | 损失函数：把「预测得有多差」变成一个数 | 草稿 |
 
 ## 许可
 
