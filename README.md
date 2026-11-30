@@ -25,6 +25,7 @@ posts/
   cs336-14-rope.md              # 第十四课：位置编码与 RoPE
   cs336-15-rmsnorm.md           # 第十五课：数值尺度、RMSNorm 与 LayerNorm
   cs336-16-residual.md          # 第十六课：残差连接、残差流与 Pre/Post-Norm
+  cs336-17-swiglu.md            # 第十七课：GLU、SwiGLU 与 FFN 的参数占比
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -73,7 +74,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 14 | 位置编码：让点积只看得见相对距离（RoPE） | 已发布 |
 | 15 | RMSNorm：稳定尺度，不必把均值归零 | 已发布 |
 | 16 | 残差连接：每层只该产生一个增量 | 已发布 |
-| 17 | SwiGLU：为什么 FFN 要三块权重 | 草稿 |
+| 17 | SwiGLU：三块权重换一个乘法，FFN 占掉 66.8% 参数 | 已发布 |
+| 18 | LM Head 与 Weight Tying：把 4096 维变回词表 | 草稿 |
 
 ## 许可
 
