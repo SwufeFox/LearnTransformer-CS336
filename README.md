@@ -22,6 +22,7 @@ posts/
   cs336-11-self-attention.md    # 第十一课：点积评分、softmax 与第一个 Self-Attention
   cs336-12-qkv.md               # 第十二课：Q/K/V 职责分离与 Scaled Dot-Product
   cs336-13-multi-head.md        # 第十三课：多头注意力与平方级显存
+  cs336-14-rope.md              # 第十四课：位置编码与 RoPE
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -67,7 +68,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 11 | 一个向量两个职责：加权聚合、softmax 与因果约束 | 已发布 |
 | 12 | Q、K、V：把「值得读」和「读什么」拆开，以及为什么要除以 √d | 已发布 |
 | 13 | 多头注意力：参数量不变，Attention Score 按平方吃显存 | 已发布 |
-| 14 | 位置编码：从绝对位置到 RoPE | 草稿 |
+| 14 | 位置编码：让点积只看得见相对距离（RoPE） | 已发布 |
+| 15 | Normalization 与 RMSNorm：深层网络的尺子 | 草稿 |
 
 ## 许可
 
