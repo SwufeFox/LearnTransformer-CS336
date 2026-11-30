@@ -23,6 +23,7 @@ posts/
   cs336-12-qkv.md               # 第十二课：Q/K/V 职责分离与 Scaled Dot-Product
   cs336-13-multi-head.md        # 第十三课：多头注意力与平方级显存
   cs336-14-rope.md              # 第十四课：位置编码与 RoPE
+  cs336-15-rmsnorm.md           # 第十五课：数值尺度、RMSNorm 与 LayerNorm
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -69,7 +70,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 12 | Q、K、V：把「值得读」和「读什么」拆开，以及为什么要除以 √d | 已发布 |
 | 13 | 多头注意力：参数量不变，Attention Score 按平方吃显存 | 已发布 |
 | 14 | 位置编码：让点积只看得见相对距离（RoPE） | 已发布 |
-| 15 | Normalization 与 RMSNorm：深层网络的尺子 | 草稿 |
+| 15 | RMSNorm：稳定尺度，不必把均值归零 | 已发布 |
+| 16 | 残差连接与残差流：把层叠换成共享状态 | 草稿 |
 
 ## 许可
 
