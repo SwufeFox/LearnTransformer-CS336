@@ -20,6 +20,7 @@ posts/
   cs336-09-tensor.md            # 第九课：Tensor、Shape 与 Stride
   cs336-10-tensor-ops.md        # 第十课：reshape / transpose / broadcast / matmul
   cs336-11-self-attention.md    # 第十一课：点积评分、softmax 与第一个 Self-Attention
+  cs336-12-qkv.md               # 第十二课：Q/K/V 职责分离与 Scaled Dot-Product
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -63,7 +64,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 09 | 张量只是一个数组加一组 stride，以及把 Shape 写进类型 | 已发布 |
 | 10 | 改形状不搬数据：四种张量运算与 171.8 亿次浮点 | 已发布 |
 | 11 | 一个向量两个职责：加权聚合、softmax 与因果约束 | 已发布 |
-| 12 | Q、K、V：把「值得读」和「读什么」拆开 | 草稿 |
+| 12 | Q、K、V：把「值得读」和「读什么」拆开，以及为什么要除以 √d | 已发布 |
+| 13 | Multi-Head Attention：用 Shape 追踪 QKV 的维度 | 草稿 |
 
 ## 许可
 
