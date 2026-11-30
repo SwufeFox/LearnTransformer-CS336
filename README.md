@@ -31,6 +31,7 @@ posts/
   cs336-20-optimizer.md         # 第二十课：SGD / Momentum / Adam / AdamW 与训练显存
   cs336-21-schedule.md          # 第二十一课：Warmup、Cosine Decay 与梯度裁剪
   cs336-22-gradient-accumulation.md  # 第二十二课：三种 BatchSize 与梯度累积
+  cs336-23-checkpointing.md     # 第二十三课：激活值检查点与重计算
   en/                           # 英文翻译（同名文件互为翻译，暂缺）
 images/
   favicon.svg
@@ -85,7 +86,8 @@ npx --yes @swufefox/ak-blog build --content . --out ./out
 | 20 | 优化器：梯度大不代表该跳得远，训练显存是权重的八倍 | 已发布 |
 | 21 | 训练稳定性：学习率曲线、按范数裁剪，以及六种「练炸了」 | 已发布 |
 | 22 | 梯度累积：`step()` 的位置比数学更关键 | 已发布 |
-| 23 | Activation Checkpointing 与重计算 | 草稿 |
+| 23 | 激活值检查点：用 33% 的 FLOPs 换 77% 的激活显存 | 已发布 |
+| 24 | 浮点数与混合精度：FP16、BF16、FP8 | 草稿 |
 
 ## 许可
 
