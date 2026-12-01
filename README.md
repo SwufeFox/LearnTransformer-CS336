@@ -3,8 +3,6 @@
 把 Stanford [CS336: Language Modeling from Scratch](https://cs336.stanford.edu/) 从头讲一遍，但换一种语言：
 课程默认用 Python 和 PyTorch，这里统一用 **Java 21** —— 强类型接口、`record`、不可变数据结构，让编译器替我们盯着形状和单位。
 
-二十三个章节，一次只推进一个核心概念。公式只在真的需要时出现。
-
 这是 [`@swufefox/ak-book`](https://github.com/SwufeFox/ak-book) 的**内容仓库**，不含模板源码，也不需要 `package.json`。
 
 ## 结构
