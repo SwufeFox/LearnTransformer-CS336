@@ -1,13 +1,8 @@
 ---
-title: 稳定尺度，不必归零均值：用强类型 Java 重讲 CS336（十五）
-description: 三十层放大 1.5 倍，1.0 就变成 191751；除以 0.5 则一路塌到 1e-9。RMSNorm 只做一件事——把每个向量的尺度按回 1，至于均值归不归零，它不管。
-date: 2026-12-14
-category: CS336
-tags:
-  - Java
-  - CS336
-  - RMSNorm
-  - LayerNorm
+title: '稳定尺度，不必归零均值'
+subtitle: 'RMSNorm 只做一件事：把长度按回 1'
+description: '三十层放大 1.5 倍，1.0 就变成 191751；除以 0.5 则一路塌到 1e-9。RMSNorm 只做一件事——把每个向量的尺度按回 1，至于均值归不归零，它不管。'
+updated: '2026-12-14'
 ---
 
 现在我们已经有了 Attention 和位置编码。
@@ -24,9 +19,7 @@ for (TransformerBlock block : blocks) {
 
 今天解决这个问题。
 
-## 第十五课：Normalization 与 RMSNorm
-
-### 15.1 数值尺度为什么重要？
+## 15.1 数值尺度为什么重要？
 
 假设一个向量经过连续的缩放：
 
@@ -66,9 +59,9 @@ for (int i = 0; i < 30; i++) {
 
 真实网络不会这么整齐，但这个例子说明了深层网络对尺度的敏感性。
 
-数值过大会让 Softmax 饱和、浮点溢出；数值过小则造成信息和梯度的衰减。上一课讲 √d 缩放时，其实已经在处理同一个问题的另一个来源。
+数值过大会让 Softmax 饱和、浮点溢出；数值过小则造成信息和梯度的衰减。上一章讲 √d 缩放时，其实已经在处理同一个问题的另一个来源。
 
-### 15.2 定义 Normalization
+## 15.2 定义 Normalization
 
 ```java title="cs336/Normalization.java"
 public interface Normalization extends Layer {
@@ -118,7 +111,7 @@ normalize(input); // [0.6, 0.8]
 
 这就引出了 RMS。
 
-### 15.3 RMS：Root Mean Square
+## 15.3 RMS：Root Mean Square
 
 RMS，即均方根：
 
@@ -163,7 +156,7 @@ rms(input);  // 100.0
 
 平均值让正负元素互相抵消，RMS 不会。这是它能当「尺度尺子」的原因。
 
-### 15.4 第一个 RMSNorm
+## 15.4 第一个 RMSNorm
 
 把所有元素除以 RMS：
 
@@ -200,7 +193,7 @@ x₀, x₁, x₂ | 3.00, 6.00, 9.00 | 原始 [1,2,3] 放大 3×
 
 这意味着我们消除了整体尺度的差异，同时保留了各元素之间的比例关系和向量方向。
 
-### 15.5 Epsilon：防止除零
+## 15.5 Epsilon：防止除零
 
 刚才的实现有一个 bug：
 
@@ -224,7 +217,7 @@ double scale = Math.sqrt(meanSquare(input) + epsilon);
 
 它不只防止除零，也限制了 RMS 很小时归一化的放大倍数——一个 1e-8 的向量不会被强行拉到 1，而是被拉到某个上限。
 
-### 15.6 为什么 RMSNorm 还需要可训练参数？
+## 15.6 为什么 RMSNorm 还需要可训练参数？
 
 如果强制所有向量的 RMS 都等于 1，模型就失去了对各维度尺度的控制权。
 
@@ -265,7 +258,7 @@ Vector output = normalized.multiplyElementWise(gamma);
 
 这也是为什么它只需要 `hiddenDim` 个参数，而不是更多：它只打算动一个自由度。
 
-### 15.7 完整 Java 实现
+## 15.7 完整 Java 实现
 
 ```java title="cs336/RMSNorm.java"
 public final class RMSNorm implements Normalization {
@@ -328,9 +321,9 @@ RMSNorm norm = new RMSNorm(4096, 1e-6);
 
 一共 4096 个可训练参数。作为对比，一个 4096 到 4096 的无偏置 `LinearLayer` 有 16,777,216 个——差了四千倍。
 
-这里只实现了前向传播，还没把 `gamma` 接进第八课的 Autograd 和优化器。
+这里只实现了前向传播，还没把 `gamma` 接进第八章的 Autograd 和优化器。
 
-### 15.8 LayerNorm 与 RMSNorm 的区别
+## 15.8 LayerNorm 与 RMSNorm 的区别
 
 LayerNorm 在算尺度之前，会先减去均值：
 
@@ -384,7 +377,7 @@ static Vector rmsNorm(Vector input) {
 
 RMSNorm 的设计思想是：稳定数值尺度，并不一定需要同时把均值归零。
 
-### 15.9 在 Transformer 中的实际行为
+## 15.9 在 Transformer 中的实际行为
 
 假设输入：
 
@@ -423,7 +416,7 @@ Shape.of(512);
 
 这也是「逐 Token」这个词的具体含义：`batch` 和 `sequence` 两个轴从来不参与统计。
 
-### 15.10 下一个问题
+## 15.10 下一个问题
 
 RMSNorm 能控制尺度了，但每一层仍然可能覆盖前一层保存的信息：
 
@@ -445,6 +438,6 @@ hidden = hidden.add(delta);
 
 这会引出 Transformer 里另一种极重要的设计。
 
-下一课：Residual Connection（残差连接）与 Residual Stream（残差流）。
+下一章：Residual Connection（残差连接）与 Residual Stream（残差流）。
 
 我们会看到，现代 Transformer 更适合被理解成一个不断被读取、修改的共享状态，而不是一摞函数。

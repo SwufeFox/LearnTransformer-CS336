@@ -1,16 +1,11 @@
 ---
-title: 改形状，不搬数据：用强类型 Java 重讲 CS336（十）
-description: reshape 只改 Shape，transpose 只交换 stride，broadcast 干脆让 stride 变 0——一个元素都不用移动。然后才是真正烧算力的 matmul：一层 8192 个 Token 的前向就是 171.8 亿次浮点运算。
-date: 2026-12-09
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Tensor
-  - 矩阵乘法
+title: '改形状，不搬数据'
+subtitle: 'reshape、transpose、broadcast 与 matmul'
+description: 'reshape 只改 Shape，transpose 只交换 stride，broadcast 干脆让 stride 变 0——一个元素都不用移动。然后才是真正烧算力的 matmul：一层 8192 个 Token 的前向就是 171.8 亿次浮点运算。'
+updated: '2026-12-09'
 ---
 
-上一课我们建立了 `Tensor` 的基础数据结构：
+上一章我们建立了 `Tensor` 的基础数据结构：
 
 ```java
 final class Tensor {
@@ -37,9 +32,7 @@ public interface TensorOperations {
 
 前三种负责调整数据的逻辑组织方式，最后一种负责真正的矩阵乘法计算。
 
-## 第十课：Tensor Operations 张量运算
-
-### 10.1 Reshape：重新解释数据
+## 10.1 Reshape：重新解释数据
 
 假设存在一个 Tensor：
 
@@ -109,11 +102,11 @@ Tensor reshape(Shape target) {
 }
 ```
 
-这里的 `view()` 是共享底层存储的构造方法，不是上一课那个会 `clone()` 数组的构造器。
+这里的 `view()` 是共享底层存储的构造方法，不是上一章那个会 `clone()` 数组的构造器。
 
 所以在这种情况下，Reshape 几乎没有计算成本。注意「在这种情况下」——非连续的 Tensor 不一定能直接 view，这一点 10.2 会讲到。
 
-### 10.2 Transpose：交换坐标轴
+## 10.2 Transpose：交换坐标轴
 
 Transpose 和 Reshape 非常容易混淆。
 
@@ -203,7 +196,7 @@ Transpose 之后的 Tensor，逻辑遍历顺序与物理存储顺序不一致了
 
 另外，非连续 Tensor 并不总能直接 Reshape 成目标形状——当目标形状需要一段连续内存时，就必须先复制并重排数据。这是「view 零成本」这条捷径第一次失效。
 
-### 10.3 Broadcasting：广播
+## 10.3 Broadcasting：广播
 
 假设要执行矩阵加法：
 
@@ -281,7 +274,7 @@ tensor.get(1, 1);
 
 到这里应该能看出来：Shape 和 Stride 不只描述数组大小，它们定义了一套内存寻址系统。
 
-### 10.4 Matmul：矩阵乘法
+## 10.4 Matmul：矩阵乘法
 
 现在进入真正消耗算力的操作。
 
@@ -329,7 +322,7 @@ Matrix<M, N> matmul(
 
 中间维度 `K` 必须相同，它会在乘加求和过程中被消去。
 
-### 矩阵乘法逐元素模拟
+## 矩阵乘法逐元素模拟
 
 取一对具体的小矩阵：
 
@@ -407,7 +400,7 @@ long flops = 2L * M * N * K;
 
 这个运算被称为 GEMM（General Matrix Multiplication），是现代深度学习最主要的计算负载之一。
 
-### 10.5 为什么 GPU 适合矩阵乘法？
+## 10.5 为什么 GPU 适合矩阵乘法？
 
 观察刚才的代码：
 
@@ -435,9 +428,9 @@ parallelFor(0, M * N, index -> {
 
 CS336 第二讲那个「算术强度」就是在这里第一次变成真问题：算得再快，也不该让计算单元等内存。
 
-### 10.6 重新实现 Linear Layer
+## 10.6 重新实现 Linear Layer
 
-回顾第四课：
+回顾第四章：
 
 ```java
 Vector forward(Vector input);
@@ -471,7 +464,7 @@ Tensor input;
 Tensor flattened = input.reshape(Shape.of(8192, 512));
 ```
 
-权重矩阵沿用第四课的存储约定：
+权重矩阵沿用第四章的存储约定：
 
 ```java
 Tensor weight; // Shape(2048, 512)
@@ -524,7 +517,7 @@ long flops = 2L * 8192 * 512 * 2048;
 
 这里的 Java 代码是用于推导的参考实现，省略了完整 Tensor API、存储管理及 GPU 后端。
 
-### 10.7 一个尚未解决的问题
+## 10.7 一个尚未解决的问题
 
 现在我们可以高效地对整个序列中的所有 Token 做线性变换了。
 
@@ -547,4 +540,4 @@ MLP 同样没解决这个问题——它是逐位置独立的。
 
 我们还缺少一种在 Token 之间传递信息的机制。
 
-下一课正式进入 Self-Attention（自注意力机制）。先不引入 Q、K、V，而是从最简单的向量加权聚合开始，逐步推导为什么 Transformer 需要 Attention。
+下一章正式进入 Self-Attention（自注意力机制）。先不引入 Q、K、V，而是从最简单的向量加权聚合开始，逐步推导为什么 Transformer 需要 Attention。

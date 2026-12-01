@@ -1,16 +1,11 @@
 ---
-title: 梯度大，不代表该跳得远：用强类型 Java 重讲 CS336（二十）
-description: 从 SGD 到 Momentum 再到 AdamW：为什么要记住历史梯度、为什么二阶矩要开根号、为什么权重衰减必须解耦。最后算一笔账——一个 1B 模型训练要 14.9 GiB，是权重本身的八倍。
-date: 2026-12-19
-category: CS336
-tags:
-  - Java
-  - CS336
-  - AdamW
-  - 优化器
+title: '梯度大，不代表该跳得远'
+subtitle: '从 SGD 到 AdamW，以及每参数 16 字节'
+description: '从 SGD 到 Momentum 再到 AdamW：为什么要记住历史梯度、为什么二阶矩要开根号、为什么权重衰减必须解耦。最后算一笔账——一个 1B 模型训练要 14.9 GiB，是权重本身的八倍。'
+updated: '2026-12-19'
 ---
 
-上一课我们完成了完整的训练步骤：
+上一章我们完成了完整的训练步骤：
 
 ```java
 BatchLogits logits = model.forward(batch.input());
@@ -28,11 +23,9 @@ optimizer.zeroGrad();
 
 计算梯度与使用梯度，是两个独立的问题。
 
-## 第二十课：Optimizer 优化器
+## 20.1 定义优化器接口
 
-### 20.1 定义优化器接口
-
-先看可训练参数。第十八课只声明了读的两个方法，这里补上写入口：
+先看可训练参数。第十八章只声明了读的两个方法，这里补上写入口：
 
 ```java title="cs336/Parameter.java"
 public interface Parameter {
@@ -72,7 +65,7 @@ Optimizer optimizer = new AdamW(parameters, config);
 
 只要模型能提供参数及其梯度，优化器就能工作。
 
-### 20.2 SGD：随机梯度下降
+## 20.2 SGD：随机梯度下降
 
 最简单的优化器：
 
@@ -110,7 +103,7 @@ parameter -= learningRate * gradient;
 
 所以每个 Batch 产生的梯度都可能带噪声。
 
-### 20.3 梯度为什么存在噪声？
+## 20.3 梯度为什么存在噪声？
 
 假设某个参数为：
 
@@ -130,7 +123,7 @@ double[] gradients = {-3.0, -2.0, 1.0, -4.0, 2.0, -3.0};
 
 我们希望优化器别过度依赖当前 Batch，而是参考过去的梯度。
 
-### 20.4 Momentum：动量
+## 20.4 Momentum：动量
 
 给每个参数增加一个状态：
 
@@ -193,7 +186,7 @@ beta 越大，历史信息保留越多，对新变化的响应也越慢。
 
 现在优化器不再是无状态函数，而是一个拥有历史状态的计算系统。
 
-### 20.5 不同参数是否应该用相同的学习率？
+## 20.5 不同参数是否应该用相同的学习率？
 
 考虑两个参数：
 
@@ -220,7 +213,7 @@ double updateB = learningRate * gradientB;
 
 我们希望为每个参数建立自适应的更新尺度。
 
-### 20.6 Second Moment：二阶矩
+## 20.6 Second Moment：二阶矩
 
 Momentum 记录梯度的移动平均。现在再记录一个：梯度平方的移动平均。
 
@@ -266,7 +259,7 @@ Tensor direction = firstMoment.divide(
 
 开根号这一步是关键：它把「平方」的量纲拉回到梯度本身，所以分子分母可以直接相比。
 
-### 20.7 Bias Correction：偏差修正
+## 20.7 Bias Correction：偏差修正
 
 刚才的实现有个问题。两个 Moment 都初始化为零：
 
@@ -317,7 +310,7 @@ parameter -= update;
 
 Adam 是 Adaptive Moment Estimation 的缩写。
 
-### 20.8 AdamW：解耦权重衰减
+## 20.8 AdamW：解耦权重衰减
 
 现代 LLM 预训练常用 AdamW，`W` 是 Weight Decay。
 
@@ -350,7 +343,7 @@ gradient += weightDecay * parameter;
 
 AdamW 要的是衰减独立于这些操作。这就是 Decoupled Weight Decay。
 
-### 20.9 实现 AdamW
+## 20.9 实现 AdamW
 
 ```java title="cs336/AdamWConfig.java"
 public record AdamWConfig(
@@ -412,7 +405,7 @@ void update(Parameter parameter, AdamWState state, AdamWConfig config) {
 
 实际训练经常对 Bias 和 Normalization 参数设置不同的 Weight Decay——这类参数分组在工程代码里比算法本身更容易写错。
 
-### 20.10 为什么训练如此消耗显存？
+## 20.10 为什么训练如此消耗显存？
 
 假设 BF16 权重、BF16 梯度、FP32 主权重、FP32 AdamW 状态。每个参数需要：
 
@@ -438,11 +431,11 @@ Second Moment | 3.725 GiB | 二阶矩
 
 一个 1B 模型，光存 BF16 权重只要 1.86 GiB；按上面的方案做全参数训练，参数加训练状态就要 14.9 GiB。
 
-八倍。而真正跑起来还要更多——第十九课算过，单是 8192 个 Token 的 Logits 就是 500 MiB。
+八倍。而真正跑起来还要更多——第十九章算过，单是 8192 个 Token 的 Logits 就是 500 MiB。
 
 这也是后来出现 8-bit Optimizer、LoRA、ZeRO、Optimizer Offloading 的原因。它们从不同角度削同一笔账。
 
-### 20.11 当前知识体系
+## 20.11 当前知识体系
 
 现在可以严格区分训练系统里的三个职责：
 
@@ -475,6 +468,6 @@ double learningRate = 0.0003;
 
 为什么是 `0.0003`？为什么不能从训练开始到结束都用同一个学习率？
 
-下一课：Learning Rate Schedule、Warmup、Cosine Decay 与 Gradient Clipping。
+下一章：Learning Rate Schedule、Warmup、Cosine Decay 与 Gradient Clipping。
 
 那才是「模型练炸了」这句话真正指向的地方。

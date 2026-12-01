@@ -1,23 +1,16 @@
 ---
-title: 语言模型只是一个接口：用强类型 Java 重讲 CS336（一）
-description: 不谈神经网络、不谈 Transformer、不谈 GPU，先给语言模型写一个类型签名——TokenSequence 进，概率分布出。CS336 的第一课，在 Java 里只有一个方法。
-date: 2026-11-30
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 语言模型
-  - 强类型
+title: '语言模型只是一个接口'
+subtitle: '一个 predict(context)，就是全部契约'
+description: '不谈神经网络、不谈 Transformer、不谈 GPU，先给语言模型写一个类型签名——TokenSequence 进，概率分布出。CS336 的第一讲，在 Java 里只有一个方法。'
+updated: '2026-11-30'
 ---
 
-这个系列把 Stanford [CS336](https://cs336.stanford.edu/)（Language Modeling from Scratch）从头讲一遍，但换一种语言。
+这本书把 Stanford [CS336](https://cs336.stanford.edu/)（Language Modeling from Scratch）从头讲一遍，但换一种语言。
 课程默认用 Python 和 PyTorch，我这里统一用 Java 21：强类型接口、record、不可变数据结构，让编译器替我们盯着形状和单位。
 
 一次只推进一个核心概念。数学公式只在真的需要的时候出现，不会突然冒出一串没有定义域的字母。
 
-## 第一课：定义语言模型
-
-### 1.1 语言模型的类型签名
+## 1.1 语言模型的类型签名
 
 先不考虑神经网络、Transformer、GPU，甚至不考虑怎么训练。
 
@@ -34,9 +27,9 @@ public interface LanguageModel {
 - 输入：一段 Token 序列。
 - 输出：下一个 Token 的概率分布。
 
-仅此而已。整个系列里，这是唯一不能改的契约——后面所有的实现都只是在填这个方法。
+仅此而已。整本书里，这是唯一不能改的契约——后面所有的实现都只是在填这个方法。
 
-### 1.2 Token
+## 1.2 Token
 
 ```java title="cs336/TokenId.java"
 public record TokenId(int value) {
@@ -90,7 +83,7 @@ public record TokenSequence(List<TokenId> tokens) {
 
 这样 `context` 一旦存在就不会被谁偷偷改掉，`append` 之后拿到的一定是一个新值。后面做注意力、做批处理时，这个性质会省掉很多调试。
 
-### 1.3 概率分布
+## 1.3 概率分布
 
 接下来定义模型的返回类型。
 
@@ -135,9 +128,9 @@ ProbabilityDistribution result = model.predict(context);
 
 注意，模型并没有返回「苹果」。
 
-它返回的是整个词表上的概率分布。这个区别是整门课的地基：模型回答的不是「下一个词是什么」，而是「下一个词是谁、各有多大可能」。
+它返回的是整个词表上的概率分布。这个区别是整本书的地基：模型回答的不是「下一个词是什么」，而是「下一个词是谁、各有多大可能」。
 
-### 1.4 语言模型如何生成文字
+## 1.4 语言模型如何生成文字
 
 有了概率分布之后，我们才能选择下一个 Token。
 
@@ -178,7 +171,7 @@ flowchart LR
 
 GPT 生成一篇一万字的文章，并不是一次性算出整篇文章，而是反复执行这个过程：一次一个 Token，每一步都重新看一遍前面所有的内容。
 
-### 1.5 一个重要的抽象
+## 1.5 一个重要的抽象
 
 目前我们完全没有规定 `LanguageModel` 的内部实现。
 
@@ -196,7 +189,7 @@ class TransformerModel implements LanguageModel { /* ... */ }
 
 Transformer 不是语言模型的定义，而是语言模型的一种实现。
 
-## 这一课到这里结束
+## 这一章到这里结束
 
 已经定下来的东西：
 
@@ -207,4 +200,4 @@ Transformer 不是语言模型的定义，而是语言模型的一种实现。
 
 还没碰的东西：怎么得到这个概率分布，怎么训练出参数，怎么在 GPU 上算得快。
 
-下一课：先完全不用神经网络，只用 `HashMap` 和频率统计，实现一个真的能生成文本的语言模型。然后从它的缺陷出发，一步步推导为什么我们需要神经网络。
+下一章：先完全不用神经网络，只用 `HashMap` 和频率统计，实现一个真的能生成文本的语言模型。然后从它的缺陷出发，一步步推导为什么我们需要神经网络。

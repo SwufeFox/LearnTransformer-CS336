@@ -1,5 +1,6 @@
 node_modules/
 out/
+.ak-book-output.json
 .ak-blog-output.json
 .DS_Store
 *.log

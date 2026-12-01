@@ -1,13 +1,8 @@
 ---
-title: 错开一位，就是监督信号：用强类型 Java 重讲 CS336（十九）
-description: 训练不必等模型生成，因为答案本来就在输入的下一个位置。一次前向给整条序列的每个位置都出预测，靠 Causal Mask 保证过去看不见未来。顺带算一下 8192 个 Token 的 Logits 有多大。
-date: 2026-12-18
-category: CS336
-tags:
-  - Java
-  - CS336
-  - TeacherForcing
-  - 训练
+title: '错开一位，就是监督信号'
+subtitle: 'Teacher Forcing、目标移位与 Batch'
+description: '训练不必等模型生成，因为答案本来就在输入的下一个位置。一次前向给整条序列的每个位置都出预测，靠 Causal Mask 保证过去看不见未来。顺带算一下 8192 个 Token 的 Logits 有多大。'
+updated: '2026-12-18'
 ---
 
 我们已经构建了完整的 Transformer 前向架构。
@@ -16,11 +11,9 @@ tags:
 
 这是训练与推理之间最重要的区别之一。
 
-## 第十九课：Teacher Forcing 与 Training Batch
+## 19.1 自回归生成的问题
 
-### 19.1 自回归生成的问题
-
-回忆第一课的生成代码：
+回忆第一章的生成代码：
 
 ```java
 while (!finished) {
@@ -50,7 +43,7 @@ while (!finished) {
 
 但训练时，我们已经知道完整的正确答案。
 
-### 19.2 Teacher Forcing
+## 19.2 Teacher Forcing
 
 假设训练语料是：
 
@@ -76,7 +69,7 @@ TrainingExample c = new TrainingExample(tokenize("[BOS] 我 喜欢"), tokenId("�
 
 它同时也解释了为什么训练能并行——输入不依赖模型输出，那条串行的因果链在训练时被直接切断了。
 
-### 19.3 将多个训练任务合并
+## 19.3 将多个训练任务合并
 
 分别计算上面三个样本，存在大量重复计算：
 
@@ -113,7 +106,7 @@ SequenceLogits output = model.forward(input);
 
 输入里的每个位置对应的目标，就是它右边那一个 Token——那张错位图在 19.4。
 
-### 19.4 Shifted Targets：错位目标
+## 19.4 Shifted Targets：错位目标
 
 现在正式定义训练数据结构：
 
@@ -182,7 +175,7 @@ TrainingSequence prepare(TokenSequence sequence) {
 
 这叫 Self-Supervised Learning（自监督学习）。
 
-### 19.5 为什么这不会导致答案泄漏？
+## 19.5 为什么这不会导致答案泄漏？
 
 仔细观察刚才的 Input：
 
@@ -215,7 +208,7 @@ scores = scores.add(causalMask).softmax(-1);
 
 每行都比上一行多一个 Token，这就是「因果」在训练时的具体形状。
 
-### 19.6 Batch：批量训练
+## 19.6 Batch：批量训练
 
 刚才只用了一条训练序列。为了充分利用 GPU，通常同时处理多条：
 
@@ -266,7 +259,7 @@ SequenceLogits logits = model.forward(batch.input());
 
 每个位置都对应整个词表上的预测分数。
 
-### 19.7 如何计算整个 Batch 的 Loss？
+## 19.7 如何计算整个 Batch 的 Loss？
 
 ```java title="cs336/BatchLossFunction.java"
 public record BatchLogits(Tensor scores) {
@@ -307,7 +300,7 @@ public double compute(BatchLogits prediction, TokenIdTensor target) {
 
 最终把几千个预测任务汇总成一个标量，再对它反向传播。
 
-### 19.8 BatchSize 与 SequenceLength
+## 19.8 BatchSize 与 SequenceLength
 
 这两个参数都影响训练规模，但语义完全不同：
 
@@ -337,11 +330,11 @@ BF16 Logits | 500 MiB | 0.488 GiB
 
 Token 总数完全相同，但它们并不等价。
 
-配置 A 提供更多独立的短序列；配置 B 提供更长的上下文，并带来更高的 Attention 计算开销——第十三课那张平方表就是答案。
+配置 A 提供更多独立的短序列；配置 B 提供更长的上下文，并带来更高的 Attention 计算开销——第十三章那张平方表就是答案。
 
 这已经开始涉及 CS336 的核心问题：在固定的计算预算下怎么组织训练。
 
-### 19.9 目前的训练流程
+## 19.9 目前的训练流程
 
 ```java
 TrainingBatch batch = dataLoader.next();
@@ -379,6 +372,6 @@ parameter -= learningRate * gradient;
 
 实际 LLM 通常不直接用这个方法。
 
-下一课：SGD、Momentum、Adam 与 AdamW。
+下一章：SGD、Momentum、Adam 与 AdamW。
 
 从最朴素的更新规则出发，推导优化器为什么要保存历史梯度，以及训练一个模型为什么需要远超权重本身的显存。

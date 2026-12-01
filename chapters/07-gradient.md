@@ -1,24 +1,17 @@
 ---
-title: 导数是斜率，梯度是方向：用强类型 Java 重讲 CS336（七）
-description: 把训练问题写成一个函数优化问题，然后用数值微分量出「参数动一点，Loss 变多少」。−36 这个数是什么意思，为什么往反方向走，以及为什么这套办法在十亿参数上直接崩掉。
-date: 2026-12-06
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 梯度下降
-  - 导数
+title: '导数是斜率，梯度是方向'
+subtitle: '数值微分量出 −36，然后往反方向走'
+description: '把训练问题写成一个函数优化问题，然后用数值微分量出「参数动一点，Loss 变多少」。−36 这个数是什么意思，为什么往反方向走，以及为什么这套办法在十亿参数上直接崩掉。'
+updated: '2026-12-06'
 ---
 
-上一课我们定义了 Loss，能判断模型预测得有多糟糕。
+上一章我们定义了 Loss，能判断模型预测得有多糟糕。
 
 现在要解决训练的核心问题：怎么根据 Loss 改参数？
 
 先从只有一个参数的模型开始，不急着引入反向传播。
 
-## 第七课：Derivative 与 Gradient
-
-### 7.1 将 Loss 视为参数的函数
+## 7.1 将 Loss 视为参数的函数
 
 假设有一个极其简单的模型：
 
@@ -42,7 +35,7 @@ public record ScalarExample(double input, double target) {
 ScalarExample example = new ScalarExample(3.0, 12.0);
 ```
 
-（上一课的 `TrainingExample` 是 Token 版的；这里是标量练习，换成另一个 record，免得同一个名字有两种形状。）
+（上一章的 `TrainingExample` 是 Token 版的；这里是标量练习，换成另一个 record，免得同一个名字有两种形状。）
 
 我们希望输入 3 时，模型输出 12。
 
@@ -92,7 +85,7 @@ Loss | 36.0000 | 离 12.0 差 6.0，平方
 
 我们只能拿到当前位置的局部信息。
 
-### 7.2 数值微分
+## 7.2 数值微分
 
 假设当前参数是：
 
@@ -156,7 +149,7 @@ static double derivative(ScalarFunction function, double input) {
 
 这个写法本身有个代价：为了得到一个数，要算两次前向。第 7.6 节会来找它算账。
 
-### 7.3 导数的几何意义
+## 7.3 导数的几何意义
 
 导数就是函数在某个位置的局部斜率。
 
@@ -186,7 +179,7 @@ static double derivative(ScalarFunction function, double input) {
 
 最低点处导数为零——这就是「这里是平的」的数学说法。
 
-### 7.4 Gradient Descent 梯度下降
+## 7.4 Gradient Descent 梯度下降
 
 既然导数指向函数值增大的局部方向，那就反方向移动：
 
@@ -237,7 +230,7 @@ Step | Weight | Loss
 
 你会发现，即使知道正确的移动方向，也可能因为步子迈得太大，导致 Loss 不断增大——甚至来回震荡。这就是训练发散（Divergence）的一种来源。
 
-### 7.5 从 Derivative 扩展到 Gradient
+## 7.5 从 Derivative 扩展到 Gradient
 
 现实中的模型显然不只有一个参数。
 
@@ -282,7 +275,7 @@ public interface Differentiator {
 }
 ```
 
-输入一个 N 维参数向量，返回一个 N 维梯度向量。它们的维度必须完全相同——这也是第三课给 `Vector` 挂上 `dimension()` 的用处。
+输入一个 N 维参数向量，返回一个 N 维梯度向量。它们的维度必须完全相同——这也是第三章给 `Vector` 挂上 `dimension()` 的用处。
 
 优化过程就变成：
 
@@ -300,11 +293,11 @@ static Vector step(Vector parameters, Vector gradients, double learningRate) {
 }
 ```
 
-这里特意没有原地改 `parameters.values()[i]`。第三课说过 `Vector` 是不可变的，直接在数组上做减法就把那条约定破了——先算出新数组、再构造新 `Vector`，代价是每步一次拷贝，换来的是「同一个 `Vector` 永远表示同一组参数」。
+这里特意没有原地改 `parameters.values()[i]`。第三章说过 `Vector` 是不可变的，直接在数组上做减法就把那条约定破了——先算出新数组、再构造新 `Vector`，代价是每步一次拷贝，换来的是「同一个 `Vector` 永远表示同一组参数」。
 
 这就是最基础的梯度下降优化器。
 
-### 7.6 为什么我们仍然无法训练大模型？
+## 7.6 为什么我们仍然无法训练大模型？
 
 刚才的数值微分，需要对每个参数分别试探：
 
@@ -328,4 +321,4 @@ for (int i = 0; i < parameterCount; i++) {
 
 不过在学反向传播之前，必须先理解一个更基础的机制：怎么计算复合函数的导数。
 
-下一课：Chain Rule（链式法则）与 Computational Graph（计算图）。我们会亲手实现一个极简版的自动微分引擎，逐步接近 PyTorch Autograd 的底层原理。
+下一章：Chain Rule（链式法则）与 Computational Graph（计算图）。我们会亲手实现一个极简版的自动微分引擎，逐步接近 PyTorch Autograd 的底层原理。

@@ -1,24 +1,17 @@
 ---
-title: 梯度可以加，参数不能动：用强类型 Java 重讲 CS336（二十二）
-description: 显存只够跑 2 条序列，却想按 64 条更新。梯度可加是数学，step() 的位置是纪律——累积期间参数一动，那 32 次就是 32 次小 Batch 训练，AdamW 的状态也会被更新 32 遍。
-date: 2026-12-21
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 梯度累积
-  - 训练系统
+title: '梯度可以加，参数不能动'
+subtitle: '三种 BatchSize 与 Effective Batch'
+description: '显存只够跑 2 条序列，却想按 64 条更新。梯度可加是数学，step() 的位置是纪律——累积期间参数一动，那 32 次就是 32 次小 Batch 训练，AdamW 的状态也会被更新 32 遍。'
+updated: '2026-12-21'
 ---
 
-上一课我们已经完成了基本训练循环。
+上一章我们已经完成了基本训练循环。
 
-从这一课开始进入 CS336 的系统优化部分：硬件不够的时候，怎么把训练效果保住？
+从这一章开始进入 CS336 的系统优化部分：硬件不够的时候，怎么把训练效果保住？
 
 先解决 BatchSize 被显存卡住的问题。
 
-## 第二十二课：Gradient Accumulation 梯度累积
-
-### 22.1 区分三种 BatchSize
+## 22.1 区分三种 BatchSize
 
 过去我们只有一个配置：
 
@@ -59,7 +52,7 @@ config.effectiveBatchSize();
 
 GPU 每次只处理两条序列，但每次参数更新仍然用上了 64 条序列的信息。
 
-### 22.2 为什么梯度可以累积？
+## 22.2 为什么梯度可以累积？
 
 先不看语言模型。
 
@@ -135,7 +128,7 @@ gradient(mean(losses)) == mean(gradients(losses))
 
 这就是梯度累积成立的数学基础。
 
-### 22.3 两种训练方案
+## 22.3 两种训练方案
 
 方案 A：真正的大 Batch。
 
@@ -185,7 +178,7 @@ optimizer.step();
 
 关键是：整个累积期间，模型参数保持不变。
 
-### 22.4 一个极其重要的区别
+## 22.4 一个极其重要的区别
 
 下面两种写法不等价。
 
@@ -239,7 +232,7 @@ train(batchSize = 64, steps = 1);
 
 尤其对 AdamW：前者会把 First Moment、Second Moment 和 `step` 计数器更新 32 次，后者只更新一次。学习率调度也会按 32 步而不是 1 步推进。
 
-### 22.5 为什么 Loss 要除以 accumulationSteps？
+## 22.5 为什么 Loss 要除以 accumulationSteps？
 
 假设四个 Micro Batch 分别给出：
 
@@ -275,7 +268,7 @@ loss.divide(4).backward();
 
 这个除法不是可选的——漏掉它，等价学习率就等于偷偷乘了 `accumulationSteps`。
 
-### 22.6 不等长 Batch 的隐藏陷阱
+## 22.6 不等长 Batch 的隐藏陷阱
 
 真实数据常有 Padding，各 Micro Batch 的有效 Token 数不一样：
 
@@ -328,7 +321,7 @@ optimizer.step();
 
 语言模型通常以 Token 为单位统计，不是以 Batch 为单位。
 
-### 22.7 梯度累积节省了什么显存？
+## 22.7 梯度累积节省了什么显存？
 
 ```java title="cs336/TrainingMemory.java"
 public record TrainingMemory(
@@ -369,9 +362,9 @@ public record TrainingMemory(
 
 要注意的是：梯度累积不减少参数、梯度和 AdamW 状态本身。
 
-如果光是加载权重和优化器就已经 OOM，把 Micro Batch 压到 1 也救不回来——第二十课那 14.9 GiB 一分没少。
+如果光是加载权重和优化器就已经 OOM，把 Micro Batch 压到 1 也救不回来——第二十章那 14.9 GiB 一分没少。
 
-### 22.8 低显存训练模拟
+## 22.8 低显存训练模拟
 
 ```stats title="Micro 2 × Accum 32 × 1 GPU" meta="SequenceLength 1024" note="单 GPU、固定长度、所有 Token 都参与训练。"
 ## Batch 配置
@@ -390,7 +383,7 @@ Optimizer.step() | 1 | 每次参数更新
 
 梯度累积是用执行时间和吞吐换显存，不是免费午餐。
 
-### 22.9 完整训练循环
+## 22.9 完整训练循环
 
 ```java title="cs336/TrainLoop.java"
 for (long step = 1; step <= totalSteps; step++) {
@@ -434,7 +427,7 @@ for (long step = 1; step <= totalSteps; step++) {
 
 另外，数学等价不等于逐位相同：浮点加法顺序、Dropout 随机数、跨样本运算都会让结果有微小差异。
 
-### 22.10 下一个问题
+## 22.10 下一个问题
 
 梯度累积减少了同时存在的 Activation。
 
@@ -457,6 +450,6 @@ cache.discard(activation);
 Activation activation = layer.forward(input);
 ```
 
-下一课：Activation Checkpointing（激活值检查点）与 Recomputation（重计算）。
+下一章：Activation Checkpointing（激活值检查点）与 Recomputation（重计算）。
 
 这是我们第一次正式研究如何主动增加 FLOPs 来换显存——以及这笔交换在什么位置不划算。

@@ -1,24 +1,17 @@
 ---
-title: 一个向量，两个职责：用强类型 Java 重讲 CS336（十一）
-description: 先不碰 Q、K、V：从取平均开始，把权重交给点积和 softmax，写出第一个带因果约束的 Self-Attention。然后发现同一个向量既要决定「该不该被读」，又要决定「读到了什么」。
-date: 2026-12-10
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Self-Attention
-  - Softmax
+title: '一个向量，两个职责'
+subtitle: '从取平均到 softmax，第一个自注意力'
+description: '先不碰 Q、K、V：从取平均开始，把权重交给点积和 softmax，写出第一个带因果约束的 Self-Attention。然后发现同一个向量既要决定「该不该被读」，又要决定「读到了什么」。'
+updated: '2026-12-10'
 ---
 
-上一课我们能让整个 Token 序列跑过 Linear Layer 了。
+上一章我们能让整个 Token 序列跑过 Linear Layer 了。
 
 但 Linear Layer 和 MLP 都是逐 Token 计算的，不同 Token 之间仍然无法交换信息。
 
-这一课只解决一件事：让一个 Token 读到其他 Token 的信息。暂时不引入 Q、K、V。
+这一章只解决一件事：让一个 Token 读到其他 Token 的信息。暂时不引入 Q、K、V。
 
-## 第十一课：Self-Attention 自注意力机制
-
-### 11.1 重新定义 Layer
+## 11.1 重新定义 Layer
 
 之前的接口是：
 
@@ -55,7 +48,7 @@ public interface SequenceLayer {
 
 这种表示叫 Contextual Representation（上下文相关表示）。
 
-### 11.2 最简单的信息交换：平均值
+## 11.2 最简单的信息交换：平均值
 
 假设输入为：
 
@@ -97,7 +90,7 @@ Vector contextualEat = divide(add(cow, like, eat), 3.0);
 
 不过代价也明显：位置在最后，就默认能「看到全部」，而且看得一样清楚。真实语言里不是这样。
 
-### 11.3 从平均值到加权平均
+## 11.3 从平均值到加权平均
 
 简单平均有个问题：所有 Token 的重要程度完全相同。
 
@@ -136,7 +129,7 @@ public record AttentionWeights(double[] values) {
 
 这个类型带着两条约束：所有权重非负，总和约等于 1。
 
-把它写进构造器，而不是写在注释里——第三课那句话在这里第一次真正兑现：约束应该由类型守着，而不是靠调用方自觉。
+把它写进构造器，而不是写在注释里——第三章那句话在这里第一次真正兑现：约束应该由类型守着，而不是靠调用方自觉。
 
 然后定义加权聚合：
 
@@ -182,13 +175,13 @@ Attention 的最终操作，其实就是这样的加权聚合。
 
 真正困难的部分是：权重从哪里来？
 
-### 11.4 动态计算权重
+## 11.4 动态计算权重
 
 显然不能让程序员为每个句子手写权重。
 
 因此需要定义一个函数，衡量两个向量之间的匹配程度。
 
-回忆第三课的点积：
+回忆第三章的点积：
 
 ```java
 double dot(Vector a, Vector b);
@@ -246,9 +239,9 @@ Score 可以是任意实数，Weight 必须非负且总和为 1。
 
 这里还缺一个类型转换函数。
 
-（顺带一提：这两个 record 里装的是 `double[]`，所以 `equals` 是引用比较。它们在这里只当数据容器用，不参与相等判断；真要比较，得用 `Arrays.equals`。第九课那个 `List<Integer>` 的选择，换到这里就换不动了——这也是数组和列表的取舍一直存在的原因。）
+（顺带一提：这两个 record 里装的是 `double[]`，所以 `equals` 是引用比较。它们在这里只当数据容器用，不参与相等判断；真要比较，得用 `Arrays.equals`。第九章那个 `List<Integer>` 的选择，换到这里就换不动了——这也是数组和列表的取舍一直存在的原因。）
 
-### 11.5 Softmax
+## 11.5 Softmax
 
 Softmax 的类型签名：
 
@@ -295,7 +288,7 @@ Softmax 保留分数的大小顺序，并通过指数运算放大分数差异。
 
 现在我们已经能把评分转换成聚合权重。
 
-### 11.6 实现第一个 Self-Attention
+## 11.6 实现第一个 Self-Attention
 
 把所有组件组合起来：
 
@@ -328,7 +321,7 @@ public final class SimpleSelfAttention {
 
 这已经是一个简化的、带因果约束的 Self-Attention。
 
-```mermaid title="一次 Self-Attention 的数据流" note="每一步都是上一课写过的类型；这整条链里目前没有任何可训练参数。"
+```mermaid title="一次 Self-Attention 的数据流" note="每一步都是上一章写过的类型；这整条链里目前没有任何可训练参数。"
 flowchart LR
   A["HiddenSequence"] --> B["scorer.score() 计算匹配程度"]
   B --> C["AttentionScores 任意实数"]
@@ -342,7 +335,7 @@ flowchart LR
 
 这是因果掩码的最朴素形态——不靠加一个负无穷大的 mask 矩阵，而是干脆不把未来的 Token 放进 `sources`。
 
-### 11.7 当前实现的缺陷
+## 11.7 当前实现的缺陷
 
 这个实现有一个架构上的问题。
 
@@ -363,7 +356,7 @@ output += source * weight;
 
 `reader` 也只能用原始向量去寻找信息。
 
-```sketch title="同一个向量，两件事" note="这就是下一课要拆开的东西：不是加功能，是分职责。"
+```sketch title="同一个向量，两件事" note="这就是下一章要拆开的东西：不是加功能，是分职责。"
 <svg viewBox="0 0 704 210">
   <rect class="panel" x="0" y="0" width="704" height="210" rx="10"/>
   <text class="caps" x="24" y="28">ONE VECTOR · TWO JOBS</text>
@@ -399,4 +392,4 @@ public record Value(Vector vector) {
 
 `Value`：如果你选择读取我，我实际提供什么信息？
 
-下一课，我们从职责分离的角度推导 Q、K、V，以及为什么三个独立的 `LinearLayer` 能赋予 Attention 可学习的信息检索能力。
+下一章，我们从职责分离的角度推导 Q、K、V，以及为什么三个独立的 `LinearLayer` 能赋予 Attention 可学习的信息检索能力。

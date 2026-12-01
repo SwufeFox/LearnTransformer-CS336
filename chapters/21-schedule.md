@@ -1,16 +1,11 @@
 ---
-title: 模型是怎么练炸的：用强类型 Java 重讲 CS336（二十一）
-description: 学习率不是常数，而是一条曲线：先 warmup 爬上去，再余弦降下来。梯度裁剪要按整条梯度向量的长度缩放，而不是逐元素截断——否则方向就变了。最后把「练炸了」拆成六种可以分别观测的故障。
-date: 2026-12-20
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 学习率调度
-  - 梯度裁剪
+title: '模型是怎么练炸的'
+subtitle: '学习率曲线、按范数裁剪与六种故障'
+description: '学习率不是常数，而是一条曲线：先 warmup 爬上去，再余弦降下来。梯度裁剪要按整条梯度向量的长度缩放，而不是逐元素截断——否则方向就变了。最后把「练炸了」拆成六种可以分别观测的故障。'
+updated: '2026-12-20'
 ---
 
-上一课我们已经实现了 AdamW。
+上一章我们已经实现了 AdamW。
 
 但它仍然依赖一个外部参数：
 
@@ -20,9 +15,7 @@ double learningRate = 0.0003;
 
 这个参数决定每一次更新的整体幅度。今天研究：为什么它需要变，以及模型究竟为什么会练炸。
 
-## 第二十一课：训练稳定性与学习率调度
-
-### 21.1 Learning Rate 的本质
+## 21.1 Learning Rate 的本质
 
 把 AdamW 的计算简化：
 
@@ -60,7 +53,7 @@ optimizer.step(lr);
 
 这就是 Learning Rate Scheduling（学习率调度）。
 
-### 21.2 为什么训练早期需要 Warmup？
+## 21.2 为什么训练早期需要 Warmup？
 
 回顾 Adam 的两个状态：
 
@@ -103,7 +96,7 @@ static double warmup(long step, WarmupConfig config) {
 
 Warmup 没有改模型架构，也没有改 Loss。它只是在训练早期限制更新幅度。
 
-### 21.3 为什么训练后期需要降低学习率？
+## 21.3 为什么训练后期需要降低学习率？
 
 假设正在优化：
 
@@ -119,7 +112,7 @@ double loss(double weight) {
 
 这是一种常见策略，不是所有模型都必须遵守的数学定律。
 
-### 21.4 Cosine Decay 余弦衰减
+## 21.4 Cosine Decay 余弦衰减
 
 先单独看这个函数：
 
@@ -154,7 +147,7 @@ double learningRate(double progress, double peakLR, double minLR) {
 
 训练结束时学习率不必降到零，可以留一个较小的值。
 
-### 21.5 实现完整的 Scheduler
+## 21.5 实现完整的 Scheduler
 
 ```java title="cs336/ScheduleConfig.java"
 public record ScheduleConfig(
@@ -239,7 +232,7 @@ long step -> double learningRate
 
 它不需要读模型参数，也不需要读 Loss。也正因为如此，它是最容易被画出来、被复核的一块。
 
-### 21.6 Gradient Clipping 梯度裁剪
+## 21.6 Gradient Clipping 梯度裁剪
 
 假设训练中突然出现一个异常 Batch。
 
@@ -276,7 +269,7 @@ Vector clipped = Vector.of(1.0, 1.0);
 
 原来是 `3:4`，现在变成 `1:1`。方向被改掉了。
 
-### 21.7 Global Gradient Norm
+## 21.7 Global Gradient Norm
 
 我们希望限制整体长度，同时保留方向。
 
@@ -361,7 +354,7 @@ static void clipGradNorm(List<Parameter> parameters, double maxNorm) {
 
 另外，裁剪限制的是进入 Optimizer 的原始梯度长度，并不保证 AdamW 最终的参数更新长度也小于这个阈值（第二条是自适应缩放说了算的）。
 
-### 21.8 什么叫模型练炸了？
+## 21.8 什么叫模型练炸了？
 
 训练失败不是单一现象，值得拆成不同类型：
 
@@ -407,7 +400,7 @@ public enum TrainingFailure {
 
 这些现象互相关联，但不等价：一次 Spike 不代表整个训练失败，而一个数值始终有限、曲线始终平滑的模型，也完全可能什么都没有学到。
 
-### 21.9 Training Monitor
+## 21.9 Training Monitor
 
 工程上不该只记录 Loss：
 
@@ -449,7 +442,7 @@ relativeUpdate = 0.0001;
 
 有了这一组指标，才能区分是优化器、梯度、数值精度，还是数据出了问题——只看 Loss 的话，六种故障里有四种长得一样。
 
-### 21.10 更新训练循环
+## 21.10 更新训练循环
 
 ```java title="cs336/TrainLoop.java"
 for (long step = 1; step <= totalSteps; step++) {
@@ -480,7 +473,7 @@ for (long step = 1; step <= totalSteps; step++) {
 
 这里假设全精度计算、遇到非有限梯度就终止训练。真实系统还要处理混合精度、异常恢复和梯度累积。
 
-### 21.11 一个新的问题
+## 21.11 一个新的问题
 
 假设只有一张显存很小的 GPU：
 
@@ -517,6 +510,6 @@ optimizer.step();
 
 一次只处理两条序列，累积 32 次梯度，最后只更新一次参数。
 
-下一课：Gradient Accumulation（梯度累积）、Micro Batch 与 Effective Batch Size。
+下一章：Gradient Accumulation（梯度累积）、Micro Batch 与 Effective Batch Size。
 
 我们要研究如何在有限显存下训练更大的模型，并推导梯度累积在什么条件下与真正的大 Batch 训练数学等价——注意「除以 32」那一行，它并不是可选的。

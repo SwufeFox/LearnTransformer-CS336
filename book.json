@@ -1,0 +1,15 @@
+{
+  "title": "用强类型 Java 重讲 CS336",
+  "subtitle": {
+    "zh": "从 predict(context) 到一个能训练的 Transformer",
+    "en": "From predict(context) to a trainable Transformer"
+  },
+  "suffix": " / typed notes",
+  "edition": "v1.0",
+  "description": {
+    "zh": "把 Stanford CS336 从头讲一遍，但换成 Java 21：强类型接口、record、不可变数据，让编译器替你盯着形状和单位。二十三个章节，一次一个核心概念。",
+    "en": "Stanford CS336 rewritten in strongly typed Java 21 — one core concept per chapter, from an interface to a trainable Transformer."
+  },
+  "favicon": "/content/images/favicon.svg",
+  "numbering": true
+}

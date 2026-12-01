@@ -1,24 +1,17 @@
 ---
-title: 张量只是一个数组加一组 stride：用强类型 Java 重讲 CS336（九）
-description: 把 Scalar 升级成 Tensor：存储与形状分离，二维坐标靠 stride 折成一维下标。为什么 Shape 用 List<Integer> 而不是 int[]，以及把 Shape 写进类型能换来什么。
-date: 2026-12-08
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Tensor
-  - 形状
+title: '张量只是一个数组加一组 stride'
+subtitle: '存储与形状分离，坐标靠步幅折成一维'
+description: '把 Scalar 升级成 Tensor：存储与形状分离，二维坐标靠 stride 折成一维下标。为什么 Shape 用 List<Integer> 而不是 int[]，以及把 Shape 写进类型能换来什么。'
+updated: '2026-12-08'
 ---
 
-上一课我们实现了一个标量自动微分引擎。
+上一章我们实现了一个标量自动微分引擎。
 
 但一个模型如果有十亿参数，为每个浮点数建一个 `Scalar` 对象、再维护对象之间的依赖关系，计算和内存开销都会大到无法接受。
 
 所以计算的基本单位要从 `Scalar` 升级为 `Tensor`（张量）。
 
-## 第九课：Tensor 与 Shape System
-
-### 9.1 统一数据类型
+## 9.1 统一数据类型
 
 之前我们用了几种不同的数据类型：
 
@@ -48,7 +41,7 @@ public final class Tensor {
 
 这是存储与逻辑结构分离的设计：内存里只有一串浮点数，「二维」「三维」是我们额外贴上去的解释。
 
-### 9.2 Shape：形状
+## 9.2 Shape：形状
 
 首先定义 `Shape` 类型：
 
@@ -112,7 +105,7 @@ public record Shape(List<Integer> dimensions) {
 
 注意 Tensor 并不一定是三维的。标量、向量和矩阵都是 Tensor 的特殊情况——`rank = 0` 的 `Shape()` 就是一个标量，它只有一个元素。
 
-### 9.3 为什么底层只需要一维数组？
+## 9.3 为什么底层只需要一维数组？
 
 假设我们有这样一个矩阵：
 
@@ -179,7 +172,7 @@ int offset = 1 * 3 + 2;
 
 这种排列方式称为 Row-major Order（行优先存储）。
 
-### 9.4 Stride：步幅
+## 9.4 Stride：步幅
 
 刚才的索引规则可以进一步抽象。
 
@@ -220,7 +213,7 @@ int offset = index0 * 12
 
 于是不论 Tensor 有多少维，我们只需要一个一维数组和一组 Stride。
 
-### 9.5 实现 Tensor
+## 9.5 实现 Tensor
 
 ```java title="cs336/Tensor.java"
 public final class Tensor {
@@ -289,7 +282,7 @@ matrix.get(1, 2); // 6.0
 
 这里的实现只支持连续的行优先存储，暂不支持空维度、非连续视图及自动微分，也没有编译测试过。
 
-### 9.6 为什么 Shape 对 LLM 如此重要？
+## 9.6 为什么 Shape 对 LLM 如此重要？
 
 假设我们正在训练一个 Transformer：
 
@@ -348,6 +341,6 @@ public interface LanguageModelHead {
 
 这就是我们之后理解整个 Transformer 的方式：追踪每个函数的输入类型、输出类型和 Shape 变换。
 
-下一课：Tensor Operations。
+下一章：Tensor Operations。
 
 我们会依次推导 `reshape()`、`transpose()`、`broadcast()` 和 `matmul()`，尤其是矩阵乘法如何把之前的 `LinearLayer` 从逐个 Token 计算，升级为同时处理整个 Batch。

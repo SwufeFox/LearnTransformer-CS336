@@ -1,16 +1,11 @@
 ---
-title: 参数量不变，显存变成平方：用强类型 Java 重讲 CS336（十三）
-description: 八个 Head 拼起来，QKV 加输出投影的参数量和一个 512 维单头完全相同；但 Attention Score 是 (B, H, T, T)，序列一长就按平方吃显存。一条 8192 的上下文，光这个中间张量就是 8 GiB。
-date: 2026-12-12
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Multi-Head
-  - Attention
+title: '参数量不变，显存变成平方'
+subtitle: '八个头拼起来，参数和一个头一样多'
+description: '八个 Head 拼起来，QKV 加输出投影的参数量和一个 512 维单头完全相同；但 Attention Score 是 (B, H, T, T)，序列一长就按平方吃显存。一条 8192 的上下文，光这个中间张量就是 8 GiB。'
+updated: '2026-12-12'
 ---
 
-上一课我们把 Attention 拆成三个独立投影：
+上一章我们把 Attention 拆成三个独立投影：
 
 ```java
 Query query = Wq.forward(input);
@@ -22,9 +17,7 @@ Value value = Wv.forward(input);
 
 如果一个 Token 想同时按几种不同规则读上下文呢？
 
-## 第十三课：Multi-Head Attention 多头注意力
-
-### 13.1 为什么需要多个 Head？
+## 13.1 为什么需要多个 Head？
 
 考虑这样一句话：
 
@@ -55,9 +48,9 @@ Value value = Wv.forward(input);
 
 单头 Attention 只能算出一组聚合权重，多头则可以独立算出多组。
 
-### 13.2 最朴素的多头实现
+## 13.2 最朴素的多头实现
 
-上一课那个 `AttentionHead` 是单 Query 版本：
+上一章那个 `AttentionHead` 是单 Query 版本：
 
 ```java
 Vector retrieve(Query query, AttentionMemory memory);
@@ -105,7 +98,7 @@ LinearLayer Wv = new LinearLayer(512, 64);
 
 512 → 64 是可训练的线性投影，不是切片。
 
-### 13.3 如何合并多个 Head？
+## 13.3 如何合并多个 Head？
 
 每个 Head 返回一个 64 维向量：
 
@@ -140,7 +133,7 @@ Vector output = Wo.forward(combined);
 
 它让模型把不同 Head 提取的信息重新组合到同一个隐藏空间里。没有它，八个 Head 的输出只是并排放着，彼此还说不上话。
 
-### 13.4 多头是否增加了参数量？
+## 13.4 多头是否增加了参数量？
 
 这是很重要的工程问题。
 
@@ -183,7 +176,7 @@ Heads | headDim | 参数量（无 Bias） | Score 元素（单样本）
 
 所以 Head 不是越多越好。参数不变，但每多一个 Head，就多一整套 `T × T` 的分数要算、要存。
 
-### 13.5 从对象列表到 Tensor
+## 13.5 从对象列表到 Tensor
 
 刚才的实现要维护一堆独立的 `LinearLayer` 对象。
 
@@ -220,7 +213,7 @@ AttentionConfig config = new AttentionConfig(8, 1024, 512, 8);
 
 接下来严格追踪 Shape。
 
-#### Step 1：输入
+### Step 1：输入
 
 ```java
 Tensor input;
@@ -235,7 +228,7 @@ Tensor input;
 | H | numHeads | 8 |
 | K | headDim | 64 |
 
-#### Step 2：QKV 投影
+### Step 2：QKV 投影
 
 ```java
 Tensor q = Wq.forward(input);
@@ -245,7 +238,7 @@ Tensor v = Wv.forward(input);
 
 三个都是 `Shape(8, 1024, 512)`。
 
-#### Step 3：拆分 Head
+### Step 3：拆分 Head
 
 ```java
 q = q.reshape(Shape.of(8, 1024, 8, 64));
@@ -255,7 +248,7 @@ v = v.reshape(Shape.of(8, 1024, 8, 64));
 // Shape(B, T, D) → Shape(B, T, H, K)
 ```
 
-#### Step 4：交换坐标轴
+### Step 4：交换坐标轴
 
 为了让每个 Head 独立做矩阵乘法，交换 Sequence 和 Head 两个轴：
 
@@ -269,9 +262,9 @@ v = v.transpose(1, 2);
 
 此时每个 Batch 的每个 Head 都拿到一个独立的 `T × K` 矩阵。
 
-这一步的 transpose 就是第十课那个「只换 stride、不搬数据」的转置——随后的 `matmul` 会逼它变成真正连续的布局。
+这一步的 transpose 就是第十章那个「只换 stride、不搬数据」的转置——随后的 `matmul` 会逼它变成真正连续的布局。
 
-### 13.6 批量计算 Attention
+## 13.6 批量计算 Attention
 
 现在可以写 Transformer 里最核心的那几行：
 
@@ -312,11 +305,11 @@ result = result
 return Wo.forward(result);
 ```
 
-那个 `.contiguous()` 是第十课留下的债：`transpose(1, 2)` 之后张量不再连续，直接 `reshape` 会读错数据，必须先摊平。
+那个 `.contiguous()` 是第十章留下的债：`transpose(1, 2)` 之后张量不再连续，直接 `reshape` 会读错数据，必须先摊平。
 
 到这里，标准 Multi-Head Attention 的前向就基本完整了。这里用的是教学版 Tensor API，暂时忽略参数初始化、Dropout、位置编码和 GPU 算子。
 
-### 13.7 发现一个严重的显存问题
+## 13.7 发现一个严重的显存问题
 
 看中间那个变量：
 
@@ -344,6 +337,6 @@ SequenceLength 为什么出现两次？
 
 高效 Attention 算法不需要把这个矩阵完整写进显存——这就是 FlashAttention 要解决的核心问题。
 
-下一课：Positional Encoding（位置编码）。
+下一章：Positional Encoding（位置编码）。
 
 目前的 Attention 有了检索能力，也靠 Causal Mask 限定了读取范围，但点积本身不含位置或距离信息。

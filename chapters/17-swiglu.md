@@ -1,24 +1,17 @@
 ---
-title: FFN 拿走了三分之二的参数：用强类型 Java 重讲 CS336（十七）
-description: GLU 把「生成特征」和「控制特征」拆成两块权重，SwiGLU 只把 Sigmoid 换成 SiLU。三个矩阵多花 50% 参数，所以要缩宽；缩完之后 FFN 仍然占掉 Block 里 66.8% 的参数。
-date: 2026-12-16
-category: CS336
-tags:
-  - Java
-  - CS336
-  - SwiGLU
-  - FFN
+title: 'FFN 拿走了三分之二的参数'
+subtitle: '三块权重换一个乘法，再缩宽补回来'
+description: 'GLU 把「生成特征」和「控制特征」拆成两块权重，SwiGLU 只把 Sigmoid 换成 SiLU。三个矩阵多花 50% 参数，所以要缩宽；缩完之后 FFN 仍然占掉 Block 里 66.8% 的参数。'
+updated: '2026-12-16'
 ---
 
-上一课我们组装出了完整的 `TransformerBlock`。
+上一章我们组装出了完整的 `TransformerBlock`。
 
-但其中的 MLP 仍是第五课那个传统结构。今天研究现代 LLM 为什么用三个权重矩阵，而不是两个。
+但其中的 MLP 仍是第五章那个传统结构。今天研究现代 LLM 为什么用三个权重矩阵，而不是两个。
 
-## 第十七课：SwiGLU 与门控前馈网络
+## 17.1 传统 FFN 的局限
 
-### 17.1 传统 FFN 的局限
-
-回顾第五课的 MLP：
+回顾第五章的 MLP：
 
 ```java
 Vector forward(Vector input) {
@@ -44,7 +37,7 @@ LinearLayer Wdown; // 2048 -> 512
 
 能不能把这两项职责拆开？
 
-### 17.2 Gate：门控
+## 17.2 Gate：门控
 
 先脱离神经网络，定义一个简单的门控函数：
 
@@ -87,7 +80,7 @@ static Feature apply(Feature feature, Gate gate) {
 
 （这两个是标量教学版；17.7 里的 `Features` / `Gates` 是同一语义的向量版，形状不同而已。）
 
-### 17.3 从固定权重到动态门控
+## 17.3 从固定权重到动态门控
 
 假设模型需要提取某种特征。
 
@@ -121,7 +114,7 @@ double output = feature * gate;
 
 这里的语义分工只是帮助理解，并不是实际模型中预先定义好的特征。
 
-### 17.4 乘法为什么有价值？
+## 17.4 乘法为什么有价值？
 
 考虑两个输入维度：
 
@@ -165,7 +158,7 @@ double forward(Input input) {
 
 普通带激活的 MLP 也能近似这种关系，但门控结构是直接提供乘法机制，不必靠拟合。
 
-### 17.5 GLU：Gated Linear Unit
+## 17.5 GLU：Gated Linear Unit
 
 最初的 GLU 用 Sigmoid 生成门控系数：
 
@@ -192,7 +185,7 @@ Sigmoid 的输出始终落在 0 和 1 之间，可以当作控制信息通过程
 
 注意这里已经是两块权重、两个投影：`Wup` 产内容，`Wgate` 产开关。
 
-### 17.6 SwiGLU
+## 17.6 SwiGLU
 
 SwiGLU 把 GLU 里的 Sigmoid 换成 SiLU：
 
@@ -225,9 +218,9 @@ Feature × SiLU(gate) | 2.9242 | 4.0 × 0.7311
 
 关键在于 SiLU 不像 Sigmoid 那样把 Gate 限制在 0 到 1 之间。
 
-SiLU 在负半轴会给出负值（上一课算过，x = −1 时是 −0.2689），在正半轴可以超过 1。所以 SwiGLU 的 Gate 不是概率，而是一个输入相关的连续调节系数——它可以放大，也可以翻转符号。
+SiLU 在负半轴会给出负值（上一章算过，x = −1 时是 −0.2689），在正半轴可以超过 1。所以 SwiGLU 的 Gate 不是概率，而是一个输入相关的连续调节系数——它可以放大，也可以翻转符号。
 
-### 17.7 完整 Java 实现
+## 17.7 完整 Java 实现
 
 ```java title="cs336/SwiGLU.java"
 public record Features(Vector value) {
@@ -268,9 +261,9 @@ public final class SwiGLU implements Layer {
 
 整个 SwiGLU 只有三个可训练投影和一个固定激活函数。
 
-没有 Router，没有条件分支，也没有离散选择。所有运算都是连续的，可以直接走第八课那套自动微分。
+没有 Router，没有条件分支，也没有离散选择。所有运算都是连续的，可以直接走第八章那套自动微分。
 
-### 17.8 为什么 SwiGLU 的中间维度通常更小？
+## 17.8 为什么 SwiGLU 的中间维度通常更小？
 
 传统 FFN 有两个矩阵，SwiGLU 有三个（忽略 Bias）：
 
@@ -309,7 +302,7 @@ int swigluDim = traditionalDim * 2 / 3;
 
 于是参数预算和传统 FFN 基本持平（134.48M 对 134.22M，差 0.2%），换来的是一种不同的非线性结构。
 
-### 17.9 Transformer 的参数究竟分布在哪里？
+## 17.9 Transformer 的参数究竟分布在哪里？
 
 假设一个标准 Dense TransformerBlock：
 
@@ -365,7 +358,7 @@ long normParams = 2L * hiddenDim;
 
 这也解释了后来 MoE 的设计选择——研究人员主要把 FFN 换成多个 Expert，而不是把整个 `TransformerBlock` 专家化。要扩谁，先看参数在谁身上。
 
-### 17.10 更新 TransformerBlock
+## 17.10 更新 TransformerBlock
 
 现在可以换掉传统 MLP 了：
 
@@ -395,6 +388,6 @@ public final class TransformerBlock {
 
 这里假设 `SwiGLU` 已经扩展到支持批量 `Tensor`，并采用无偏置线性投影。前面那些 Java 是向量级教学实现，还不是完整可训练的工程。
 
-下一课：LM Head 与 Weight Tying（权重共享）。
+下一章：LM Head 与 Weight Tying（权重共享）。
 
-要解决 Transformer 最后一个结构性问题：怎么把 4096 维的连续表示，重新变成整个词表上的概率分布。做完那一课，组装一个完整现代 Dense LLM 的零件就齐了。
+要解决 Transformer 最后一个结构性问题：怎么把 4096 维的连续表示，重新变成整个词表上的概率分布。做完那一章，组装一个完整现代 Dense LLM 的零件就齐了。

@@ -1,13 +1,8 @@
 ---
-title: 同一张表，读一行和乘一遍：用强类型 Java 重讲 CS336（十八）
-description: Embedding 和 LM Head 的 Shape 完全一样，所以可以是同一个参数对象——读一行得到向量，乘一遍得到分数。省下 16.38M 参数，顺带把输入和输出放进同一个表示空间。
-date: 2026-12-17
-category: CS336
-tags:
-  - Java
-  - CS336
-  - LM Head
-  - WeightTying
+title: '同一张表，读一行和乘一遍'
+subtitle: 'LM Head 与 Weight Tying'
+description: 'Embedding 和 LM Head 的 Shape 完全一样，所以可以是同一个参数对象——读一行得到向量，乘一遍得到分数。省下 16.38M 参数，顺带把输入和输出放进同一个表示空间。'
+updated: '2026-12-17'
 ---
 
 现在 Transformer 的主体已经齐了：
@@ -24,11 +19,9 @@ hidden = finalNorm.forward(hidden);
 
 但它的输出仍然是隐藏向量，不是 Token 的概率分布。今天补上最后一个结构组件。
 
-## 第十八课：LM Head 与 Weight Tying
+## 18.1 从 HiddenState 回到 Token
 
-### 18.1 从 HiddenState 回到 Token
-
-回顾第一课的接口：
+回顾第一章的接口：
 
 ```java title="cs336/LanguageModel.java"
 public interface LanguageModel {
@@ -67,7 +60,7 @@ ProbabilityDistribution   Vector(32000)
 
 LM Head（Language Model Head）本质上就是一个线性层。
 
-### 18.2 Logits 是什么？
+## 18.2 Logits 是什么？
 
 先定义一个新类型：
 
@@ -119,7 +112,7 @@ public final class LinearLMHead implements LanguageModelHead {
 
 现代 LLM 的输出投影通常不使用 Bias，后面算参数也按无偏置处理。
 
-### 18.3 手动计算一次 LM Head
+## 18.3 手动计算一次 LM Head
 
 假设词表只有四个 Token，隐藏维度只有 2：
 
@@ -161,9 +154,9 @@ Token | Logit | 概率
 
 权重在训练结束后是固定的，变化的是每个位置送进来的那个向量。
 
-### 18.4 一个有趣的对称结构
+## 18.4 一个有趣的对称结构
 
-回忆第三课的 Embedding：
+回忆第三章的 Embedding：
 
 ```java
 public interface Embedding {
@@ -210,7 +203,7 @@ TokenLogits decode(HiddenState hidden) {
 
 那么，为什么要保存两份独立的矩阵？
 
-### 18.5 Weight Tying：权重共享
+## 18.5 Weight Tying：权重共享
 
 完全可以让它们使用同一个参数对象：
 
@@ -258,7 +251,7 @@ embedding.weight() == lmHead.weight();
 
 但 `decode(encode(token))` 不一定能还原原始 Token——这不是严格意义上的可逆编码，只是同一个空间里的两个方向。
 
-### 18.6 能节省多少参数？
+## 18.6 能节省多少参数？
 
 ```stats title="Weight Tying 的参数预算" meta="vocab = 32,000，hidden = 512" note="省的是参数和训练状态，不是计算量。"
 ## 独立权重
@@ -281,9 +274,9 @@ Shared Weight | 16,384,000 | 一份参数，两个方向
 
 不过，共享权重并不消除 LM Head 的矩阵乘法计算量。每个 Token 仍然要和 32000 行做点积——省的是存储和优化器状态。
 
-### 18.7 共享参数如何反向传播？
+## 18.7 共享参数如何反向传播？
 
-回忆第八课那句：
+回忆第八章那句：
 
 ```java
 parent.grad += current.grad * localDerivative;
@@ -303,11 +296,11 @@ Tensor totalGradient = embeddingGradient.add(lmHeadGradient);
 optimizer.update(sharedWeight, totalGradient);
 ```
 
-所以 Optimizer 必须按参数对象去重，不能因为两个组件都引用它就把同一个参数更新两遍——这又是第八课 `Set<Scalar>` 靠身份语义活下来的同一个道理。
+所以 Optimizer 必须按参数对象去重，不能因为两个组件都引用它就把同一个参数更新两遍——这又是第八章 `Set<Scalar>` 靠身份语义活下来的同一个道理。
 
 并非所有 LLM 都用 Weight Tying。独立权重提供更多参数和表示自由度，共享权重提供更好的参数效率。这是架构上的权衡，不是对错。
 
-### 18.8 Training 与 Inference 的输出区别
+## 18.8 Training 与 Inference 的输出区别
 
 假设输入：
 
@@ -352,9 +345,9 @@ TokenId next = distribution.sample();
 
 两种模式用同一套参数，只是需要的输出位置不同。这里还没有 KV Cache，假设每次推理都重算整个上下文。
 
-### 18.9 组装完整的语言模型
+## 18.9 组装完整的语言模型
 
-至此我们终于可以实现第一课那个接口：
+至此我们终于可以实现第一章那个接口：
 
 ```java title="cs336/DecoderOnlyTransformer.java"
 public final class DecoderOnlyTransformer implements LanguageModel {
@@ -389,7 +382,7 @@ public final class DecoderOnlyTransformer implements LanguageModel {
 
 ## 至此，我们完成了什么？
 
-```mermaid title="从 Token 到概率分布" note="每一格都是本系列前面的某一课；中间那个 ×N 就是「深度」。"
+```mermaid title="从 Token 到概率分布" note="每一格都是本书前面的某一章；中间那个 ×N 就是「深度」。"
 flowchart TD
   A["Token IDs · 整数序列"] --> B["Embedding · 离散 ID → 连续表示"]
   B --> C["TransformerBlock × N<br/>Attention + RoPE + RMSNorm + SwiGLU + Residual"]
@@ -404,6 +397,6 @@ flowchart TD
 
 架构定义了模型可以怎么算，训练才决定它最终算什么。
 
-下一课：Teacher Forcing 与 Training Batch。
+下一章：Teacher Forcing 与 Training Batch。
 
 要理解为什么训练时不必逐个生成 Token、怎么用一次前向同时训练上千个预测任务，以及一盘语料究竟怎样被切成输入张量和目标张量。

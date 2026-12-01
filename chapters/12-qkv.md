@@ -1,16 +1,11 @@
 ---
-title: 把「值得读」和「读什么」拆开：用强类型 Java 重讲 CS336（十二）
-description: 上一课同一个向量既当 Key 又当 Value，这一课把三种职责拆成三个类型，各自配一个 LinearLayer。再补上除以 √d 的理由——以及不做这件事时 Softmax 会怎样饱和。
-date: 2026-12-11
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Attention
-  - QKV
+title: '把「值得读」和「读什么」拆开'
+subtitle: 'Query、Key、Value 与 √d 缩放'
+description: '上一章同一个向量既当 Key 又当 Value，这一章把三种职责拆成三个类型，各自配一个 LinearLayer。再补上除以 √d 的理由——以及不做这件事时 Softmax 会怎样饱和。'
+updated: '2026-12-11'
 ---
 
-上一课我们实现了最原始的 Attention：
+上一章我们实现了最原始的 Attention：
 
 ```java
 double score = dot(reader, source);
@@ -20,9 +15,7 @@ double score = dot(reader, source);
 
 问题在于：信息的检索方式与信息的内容耦合在了一起。
 
-## 第十二课：Query、Key 与 Value
-
-### 12.1 从数据库理解 Attention
+## 12.1 从数据库理解 Attention
 
 假设存在一个数据库接口：
 
@@ -56,7 +49,7 @@ public interface SoftDatabase<Q, K, V> {
 
 这叫 Soft Retrieval（软检索）。
 
-### 12.2 职责分离
+## 12.2 职责分离
 
 先严格定义三种数据类型：
 
@@ -91,7 +84,7 @@ double score(Query query, Key key) {
 
 信息的匹配和信息的提取，从签名上就已经分离了。
 
-### 12.3 Q、K、V 从哪里来？
+## 12.3 Q、K、V 从哪里来？
 
 每个 Token 最初只有一个隐藏向量：
 
@@ -100,7 +93,7 @@ public record HiddenState(Vector vector) {
 }
 ```
 
-而我们需要从中提取三种不同的表示。还记得第四课的 `LinearLayer` 吗？
+而我们需要从中提取三种不同的表示。还记得第四章的 `LinearLayer` 吗？
 
 ```java title="cs336/AttentionProjection.java"
 public final class AttentionProjection {
@@ -145,7 +138,7 @@ public final class AttentionProjection {
 
 以一个隐藏维度 512、单头维度 64 的 Attention Head 为例，一共需要多少参数？
 
-```stats title="一个 Head 的三个投影" meta="512 → 64，各带 bias" note="参数量公式沿用第四课：inputDim × outputDim + outputDim。"
+```stats title="一个 Head 的三个投影" meta="512 → 64，各带 bias" note="参数量公式沿用第四章：inputDim × outputDim + outputDim。"
 ## 每组投影
 Wq（512→64） | 32,832 | 32,768 个权重 + 64 个 bias
 Wk / Wv 同上 | 32,832 × 2 | 结构完全一样
@@ -155,7 +148,7 @@ Wk / Wv 同上 | 32,832 × 2 | 结构完全一样
 
 这些矩阵不是程序员指定的规则，而是模型通过反向传播学出来的。
 
-### 12.4 手动执行一次 QKV Attention
+## 12.4 手动执行一次 QKV Attention
 
 输入序列仍然是：
 
@@ -209,7 +202,7 @@ output | [2.4675, 1.0000] | 0.7870×[3,1] + 0.1065×[0,2] + 0.1065×[1,0]
 
 模型可以独立地学习「如何寻找信息」与「找到之后如何使用」。
 
-### 12.5 为什么需要 Scaled Dot Product？
+## 12.5 为什么需要 Scaled Dot Product？
 
 实际的 Attention 并不直接使用点积结果：
 
@@ -269,7 +262,7 @@ double scaledScore = rawScore / Math.sqrt(keyDimension);
 
 这就是 Scaled Dot-Product Attention 里 Scaled 的含义。
 
-### 12.6 封装 Attention Head
+## 12.6 封装 Attention Head
 
 现在可以给出一个完整的单头 Attention 接口：
 
@@ -324,7 +317,7 @@ public Vector retrieve(Query query, AttentionMemory memory) {
 
 这是一份单 Query 的教学实现：假设 Memory 里只有当前位置及之前的 Token，也没有引入批量矩阵运算。
 
-### 12.7 一个新的架构问题
+## 12.7 一个新的架构问题
 
 假设一个 Token 同时需要寻找：
 
@@ -346,4 +339,4 @@ List<AttentionHead> heads;
 
 这就是 Multi-Head Attention（多头注意力）的起点。
 
-下一课从单头 Attention 推导多头 Attention，并用第十课的 Shape System 严格追踪 QKV 在 Transformer 内部的全部维度变化。
+下一章从单头 Attention 推导多头 Attention，并用第十章的 Shape System 严格追踪 QKV 在 Transformer 内部的全部维度变化。

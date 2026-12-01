@@ -1,26 +1,19 @@
 ---
-title: 再算一遍，换 77% 的显存：用强类型 Java 重讲 CS336（二十三）
-description: 反向传播需要前向的中间结果，但这些结果都是算出来的——那就别存，等到需要时重算一遍。24 层模型的激活从 1536 MiB 降到 352 MiB，代价是总 FLOPs 从 3.0 涨到 4.0。
-date: 2026-12-22
-category: CS336
-tags:
-  - Java
-  - CS336
-  - Checkpointing
-  - 显存
+title: '再算一遍，换 77% 的显存'
+subtitle: '激活值检查点与重计算'
+description: '反向传播需要前向的中间结果，但这些结果都是算出来的——那就别存，等到需要时重算一遍。24 层模型的激活从 1536 MiB 降到 352 MiB，代价是总 FLOPs 从 3.0 涨到 4.0。'
+updated: '2026-12-22'
 ---
 
-上一课我们通过梯度累积减少了同时处理的 Token 数量。
+上一章我们通过梯度累积减少了同时处理的 Token 数量。
 
 但即使 `microBatchSize = 1`，模型仍然可能 OOM——一条序列穿过几十层，反向传播要的中间结果一列就是几十份。
 
 今天研究怎么用额外的计算量换显存空间。
 
-## 第二十三课：Activation Checkpointing 激活值检查点
+## 23.1 为什么反向传播需要保存 Activation？
 
-### 23.1 为什么反向传播需要保存 Activation？
-
-回忆第八课的自动微分。
+回忆第八章的自动微分。
 
 假设存在一个乘法：
 
@@ -60,7 +53,7 @@ SiLU 的反向需要原始输入或足以算导数的中间结果；矩阵乘法
 
 这些被保存的中间张量，就是训练中 Activation Memory 的主要来源。
 
-### 23.2 深层网络如何消耗显存？
+## 23.2 深层网络如何消耗显存？
 
 假设有四层网络：
 
@@ -75,13 +68,13 @@ HiddenStates x4 = layer4.forward(x3);
 
 每个 `forward` 都为之后的 `backward` 留下一些张量。
 
-网络越深，留下的通常越多。Transformer 里尤其贵的是三样：QKV 投影的输出、FFN 的中间向量，以及朴素 Attention 的 `T × T` 权重矩阵——第十三课那 8 GiB 就是最后一个。
+网络越深，留下的通常越多。Transformer 里尤其贵的是三样：QKV 投影的输出、FFN 的中间向量，以及朴素 Attention 的 `T × T` 权重矩阵——第十三章那 8 GiB 就是最后一个。
 
 但这里有个值得追问的地方：
 
 这些中间结果都是算出来的，为什么一定要存着？
 
-### 23.3 Recomputation：重计算
+## 23.3 Recomputation：重计算
 
 考虑一个纯函数：
 
@@ -124,7 +117,7 @@ Tensor recomputed = layer.forward(input);
 
 它没有改变任何计算规则，只改变了中间结果的生命周期。
 
-### 23.4 Activation Checkpointing
+## 23.4 Activation Checkpointing
 
 当然不必全部丢掉。
 
@@ -160,7 +153,7 @@ Tensor recomputed = layer.forward(input);
 
 反向传播时，从最近的 Checkpoint 开始重新计算对应 Segment。
 
-### 23.5 定义强类型接口
+## 23.5 定义强类型接口
 
 先把若干 `TransformerBlock` 封成一个计算区间：
 
@@ -202,7 +195,7 @@ public record CheckpointedForwardResult(
 }
 ```
 
-### 23.6 Forward：不记录内部计算图
+## 23.6 Forward：不记录内部计算图
 
 假设自动微分引擎支持两种执行模式：
 
@@ -244,7 +237,7 @@ static CheckpointedForwardResult forward(Segment segment, HiddenStates input) {
 
 外部的自动微分引擎仍然要记录「整个 Checkpoint 操作」以及它自定义的反向规则。
 
-### 23.7 Backward：重新构建计算图
+## 23.7 Backward：重新构建计算图
 
 定义梯度和带 tape 的前向结果：
 
@@ -278,7 +271,7 @@ static HiddenGradient backward(
 }
 ```
 
-这里约定 `tape.backward()` 把参数梯度累加到模型的 `Parameter` 中，并返回 Segment 输入的梯度——累加而不是覆盖，又是第八课那个 `+=`。
+这里约定 `tape.backward()` 把参数梯度累加到模型的 `Parameter` 中，并返回 Segment 输入的梯度——累加而不是覆盖，又是第八章那个 `+=`。
 
 整个反向过程不需要再碰 Optimizer。
 
@@ -291,7 +284,7 @@ flowchart TD
   E --> F["参数梯度 += ，返回输入梯度"]
 ```
 
-### 23.8 究竟能节省多少显存？
+## 23.8 究竟能节省多少显存？
 
 假设一个教学模型：
 
@@ -346,7 +339,7 @@ long activeSegment = 4 * activationPerLayer;
 
 段的大小本身也是要调的超参数。极端情况下每段一层，检查点存储就退化成一整份激活。
 
-### 23.9 代价是什么？
+## 23.9 代价是什么？
 
 以 Dense 矩阵乘法为主的计算，反向传播大约需要两倍于前向的 FLOPs。
 
@@ -381,7 +374,7 @@ double total = forward
 
 用 33% 的计算换 77% 的激活显存——值不值，取决于瓶颈在算力还是在显存。如果显存不够根本跑不起来，那这笔交换没有第二个选项。
 
-### 23.10 重计算真的完全等价吗？
+## 23.10 重计算真的完全等价吗？
 
 有一个重要的隐藏约束：两次 Forward 必须具有相同的计算语义。
 
@@ -414,7 +407,7 @@ public record ActivationCheckpoint(
 
 这里仍是教学级接口，随机状态管理和完整的 Tensor Autograd 后端都还没实现。
 
-### 23.11 到目前为止的显存优化手段
+## 23.11 到目前为止的显存优化手段
 
 | 技术 | 节省什么 | 代价 |
 | --- | --- | --- |
@@ -448,6 +441,6 @@ public enum DType {
 }
 ```
 
-下一课：Floating Point 与 Mixed Precision（浮点数与混合精度训练）。
+下一章：Floating Point 与 Mixed Precision（浮点数与混合精度训练）。
 
 我们要从浮点数的二进制结构开始，理解 FP16 为什么容易溢出、BF16 为什么适合训练 LLM，以及为什么降低精度有时不但省显存，还能顺带把计算速度提高一大截。

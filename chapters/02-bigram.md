@@ -1,24 +1,17 @@
 ---
-title: 用 HashMap 训练一个语言模型：用强类型 Java 重讲 CS336（二）
-description: 不碰梯度、不碰 GPU、不碰反向传播，只用计数和除法训练一个 Bigram 模型。然后看它在「猫喜欢吃鱼」和「牛喜欢吃草」面前怎样一句话都说不出来。
-date: 2026-12-01
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 语言模型
-  - N-Gram
+title: '用 HashMap 训练一个语言模型'
+subtitle: '数数就是训练，直到语料里没有的搭配出现'
+description: '不碰梯度、不碰 GPU、不碰反向传播，只用计数和除法训练一个 Bigram 模型。然后看它在「猫喜欢吃鱼」和「牛喜欢吃草」面前怎样一句话都说不出来。'
+updated: '2026-12-01'
 ---
 
-上一课只定了契约：`TokenSequence` 进，`ProbabilityDistribution` 出。
+上一章只定了契约：`TokenSequence` 进，`ProbabilityDistribution` 出。
 
-这一课把 `predict` 真正实现出来，用的是整门课里最原始、也最诚实的办法——数数。
-
-## 第二课：不使用神经网络的语言模型
+这一章把 `predict` 真正实现出来，用的是整本书里最原始、也最诚实的办法——数数。
 
 最原始的统计语言模型：Bigram Model（二元语言模型）。
 
-### 2.1 如何从数据中学习？
+## 2.1 如何从数据中学习？
 
 假设全部训练语料只有三句话：
 
@@ -54,7 +47,7 @@ public class BigramModel implements LanguageModel {
 
 此时 `counts` 就是模型的全部知识。它相当于神经网络里的参数，只不过我们用离散的计数来存储。
 
-### 2.2 训练 Training
+## 2.2 训练 Training
 
 训练过程只是遍历语料，统计相邻 Token 的出现次数：
 
@@ -77,9 +70,9 @@ public void train(TokenSequence sequence) {
 
 没有梯度，没有 GPU，没有反向传播。训练的本质是：根据观测数据更新模型内部状态。
 
-### 2.3 从计数转换为概率
+## 2.3 从计数转换为概率
 
-上一课留下的 `predict` 现在可以填了。它只做一件事：把最后那个 Token 对应的计数行，换算成概率。
+上一章留下的 `predict` 现在可以填了。它只做一件事：把最后那个 Token 对应的计数行，换算成概率。
 
 ```java title="cs336/BigramModel.java"
 @Override
@@ -97,7 +90,7 @@ public ProbabilityDistribution predict(TokenSequence context) {
 }
 ```
 
-`MleDistribution` 只是把 `Map` 包一层，实现上一课那三个方法，真正的内容还是除法。
+`MleDistribution` 只是把 `Map` 包一层，实现上一章那三个方法，真正的内容还是除法。
 
 给定「喜欢」，我们观察到：
 
@@ -127,7 +120,7 @@ double bananaProbability = 1.0 / total;
 
 它在这三句话上的表现无懈可击——因为这三句话就是它的全部世界。稍后我们会证明，为什么这个估计是最优的。
 
-### 2.4 Bigram 的致命缺陷
+## 2.4 Bigram 的致命缺陷
 
 为了往下讲，先把词表扩到包含猫、牛、鱼、草。现在有两个输入：
 
@@ -179,7 +172,7 @@ public record NGram(List<TokenId> context, TokenId next) {
 
 即使换成稀疏的 `HashMap`、只存真正出现过的组合，模型也没法处理从未见过的搭配。语料里没有「牛 喜欢 吃」，它就永远猜不到「草」。
 
-### 2.5 我们真正需要什么？
+## 2.5 我们真正需要什么？
 
 考虑以下两个句子：
 
@@ -212,4 +205,4 @@ public interface Embedding {
 
 这就是 Embedding 的起点。
 
-下一课，我们先理解向量、距离、点积与连续表示，再推导为什么这些东西能让模型产生泛化能力。暂时不碰 Transformer。
+下一章，我们先理解向量、距离、点积与连续表示，再推导为什么这些东西能让模型产生泛化能力。暂时不碰 Transformer。

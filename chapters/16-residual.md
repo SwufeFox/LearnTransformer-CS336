@@ -1,22 +1,15 @@
 ---
-title: 每层只该产生一个增量：用强类型 Java 重讲 CS336（十六）
-description: 把 Layer 的职责从「替换状态」改成「产出一个增量」，恒等映射变成「输出零增量」，十层 0.1 的衰减变成 1.1。然后看 Pre-Norm 与 Post-Norm 差在哪一条路径上。
-date: 2026-12-15
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 残差连接
-  - Pre-Norm
+title: '每层只该产生一个增量'
+subtitle: '残差连接、残差流与 Pre-Norm'
+description: '把 Layer 的职责从「替换状态」改成「产出一个增量」，恒等映射变成「输出零增量」，十层 0.1 的衰减变成 1.1。然后看 Pre-Norm 与 Post-Norm 差在哪一条路径上。'
+updated: '2026-12-15'
 ---
 
-上一课我们解决了数值尺度的问题。
+上一章我们解决了数值尺度的问题。
 
 现在解决深层网络的另一个问题：怎么让每一层在提取新信息的同时，不必重新构造已经获得的信息？
 
-## 第十六课：Residual Connection 残差连接
-
-### 16.1 重新审视 Layer
+## 16.1 重新审视 Layer
 
 之前定义的 Layer：
 
@@ -53,7 +46,7 @@ x = layer2.forward(x);
 
 那能不能重新定义 Layer 的职责：它不生成完整的新状态，只生成对原状态的修改量？
 
-### 16.2 从状态替换到增量更新
+## 16.2 从状态替换到增量更新
 
 先引入两个语义不同的类型：
 
@@ -120,7 +113,7 @@ output = input.add(layer.forward(input));
 
 但这个微不足道的加法，改变了深层网络的训练性质。
 
-### 16.3 Identity Mapping 恒等映射
+## 16.3 Identity Mapping 恒等映射
 
 假设我们想让某一层什么都不做。
 
@@ -156,9 +149,9 @@ output = input.add(zero);
 
 不过，实际模型通常不会把所有权重初始化为零，那样会阻碍梯度传播，也会破坏参数之间的对称性。
 
-### 16.4 为什么残差连接有利于反向传播？
+## 16.4 为什么残差连接有利于反向传播？
 
-回忆第八课的自动微分引擎。
+回忆第八章的自动微分引擎。
 
 假设一个极简模型，每层都把输入乘以 0.1：
 
@@ -223,7 +216,7 @@ double derivative(double input) {
 
 这也是为什么残差连接通常要和 Normalization、合适的参数初始化一起用。
 
-### 16.5 Residual Stream 残差流
+## 16.5 Residual Stream 残差流
 
 现在可以用一个新视角理解 Transformer。
 
@@ -259,7 +252,7 @@ Residual Stream 不是额外的数据库，也不是持久化记忆，它就是�
 
 每一层都是在这个共享状态上做一次读—改—写，而不是把一个值传给下一个函数。
 
-### 16.6 Pre-Norm 与 Post-Norm
+## 16.6 Pre-Norm 与 Post-Norm
 
 现在同时有了 RMSNorm 和 Residual Connection。那么 Normalization 该放哪儿？
 
@@ -326,7 +319,7 @@ HiddenStates forward(HiddenStates input) {
 
 但这不意味着 Pre-Norm 的最终模型性能一定更好——它主要买的是「训得动」，不是「训得好」。Post-Norm 在充分调参和合适初始化下也能训练，只是容错更低。
 
-### 16.7 组装第一个 TransformerBlock
+## 16.7 组装第一个 TransformerBlock
 
 现在终于可以组合此前学过的绝大部分组件：
 
@@ -390,9 +383,9 @@ for (TransformerBlock block : blocks) {
 
 这里采用 Pre-Norm 设计，代码仍是教学级接口实现，省略了构造器和完整的张量自动微分支持。
 
-### 16.8 下一步
+## 16.8 下一步
 
-我们的 MLP 仍是第五课那个传统设计：
+我们的 MLP 仍是第五章那个传统设计：
 
 ```java
 return down.forward(
@@ -411,6 +404,6 @@ return Wdown.forward(
         gate.multiplyElementWise(value));
 ```
 
-下一课：SwiGLU 与 Gated Feed-Forward Network（门控前馈网络）。
+下一章：SwiGLU 与 Gated Feed-Forward Network（门控前馈网络）。
 
 我们会推导为什么要引入第三个权重矩阵、门控如何实现输入相关的特征调节，以及为什么现代 Transformer 的 FFN 通常占掉整个模型的大部分参数。

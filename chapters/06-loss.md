@@ -1,13 +1,8 @@
 ---
-title: 为什么偏偏是对数：用强类型 Java 重讲 CS336（六）
-description: 先用「1 减去正确答案的概率」当损失，看它在哪里失灵；再从最大似然一步步推出负对数似然——对数不是审美选择，是等价变换。最后算一下逐个参数暴力试探要多少天。
-date: 2026-12-05
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 损失函数
-  - 交叉熵
+title: '为什么偏偏是对数'
+subtitle: '从最大似然一步步推出负对数似然'
+description: '先用「1 减去正确答案的概率」当损失，看它在哪里失灵；再从最大似然一步步推出负对数似然——对数不是审美选择，是等价变换。最后算一下逐个参数暴力试探要多少天。'
+updated: '2026-12-05'
 ---
 
 我们已经能用 `LinearLayer` 和 `ActivationLayer` 构建足够复杂的函数。
@@ -16,9 +11,7 @@ tags:
 
 先解决一个前置问题：怎么用一个数值衡量预测质量。
 
-## 第六课：Loss Function 损失函数
-
-### 6.1 定义训练样本
+## 6.1 定义训练样本
 
 回到最初的语言模型接口：
 
@@ -64,7 +57,7 @@ public interface LossFunction {
 
 规定：Loss 越小，预测质量越好。
 
-### 6.2 设计第一种损失函数
+## 6.2 设计第一种损失函数
 
 最直观的设计方式：
 
@@ -104,7 +97,7 @@ public final class SimpleLoss implements LossFunction {
 
 我们希望对极端错误施加更大的惩罚。
 
-### 6.3 Negative Log-Likelihood
+## 6.3 Negative Log-Likelihood
 
 引入自然对数函数：
 
@@ -143,7 +136,7 @@ public final class NegativeLogLikelihood implements LossFunction {
 
 但是，为什么偏偏是对数？为什么不是平方、立方或者随便什么单调函数？
 
-### 6.4 从最大似然推导 NLL
+## 6.4 从最大似然推导 NLL
 
 假设训练数据由三个连续 Token 组成：
 
@@ -223,7 +216,7 @@ double loss = -logLikelihood;
 
 所以 NLL 不是谁随手设计的惩罚函数，而是最大似然估计经过等价变换之后的优化目标。换成平方，最优解就变了——这才是不选平方的真正原因，不是「看起来不够专业」。
 
-### 6.5 Cross Entropy 交叉熵
+## 6.5 Cross Entropy 交叉熵
 
 之前我们假设正确答案只有一个 Token。但更一般的情况下，正确答案也可以是一个概率分布：
 
@@ -294,7 +287,7 @@ loss = -1.0 * Math.log(appleProbability);
 
 当目标是软概率分布时，交叉熵还能用来做模型蒸馏（Knowledge Distillation）。
 
-### 6.6 整个数据集的训练损失
+## 6.6 整个数据集的训练损失
 
 可以进一步实现数据集级别的损失计算：
 
@@ -333,7 +326,7 @@ static double evaluate(
 
 现在终于可以定量判断训练效果了：
 
-```echarts title="训练损失与验证损失" note="示意曲线，不是本课跑出来的数据。验证集后期回升是过拟合的典型形状。" height="320"
+```echarts title="训练损失与验证损失" note="示意曲线，不是本章跑出来的数据。验证集后期回升是过拟合的典型形状。" height="320"
 {
   "tooltip": {"trigger": "axis"},
   "grid": {"left": 52, "right": 28, "top": 40, "bottom": 40},
@@ -349,7 +342,7 @@ static double evaluate(
 
 真实训练里通常不会先算概率再取对数，而是直接拿模型输出的 Logits，用数值更稳定的 LogSoftmax + CrossEntropy 实现。这里保留概率接口，是为了先看清优化目标本身。
 
-### 6.7 下一个问题
+## 6.7 下一个问题
 
 现在我们已经可以执行：
 
@@ -389,4 +382,4 @@ boolean improved = newLoss < oldLoss;
 
 成本显然无法接受。
 
-下一课：Derivative、Gradient 与 Gradient Descent（导数、梯度与梯度下降）。我们从这种暴力试探出发，推导怎么计算「参数动一点，Loss 会怎么变」，然后再进自动微分与反向传播。
+下一章：Derivative、Gradient 与 Gradient Descent（导数、梯度与梯度下降）。我们从这种暴力试探出发，推导怎么计算「参数动一点，Loss 会怎么变」，然后再进自动微分与反向传播。

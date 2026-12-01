@@ -1,22 +1,15 @@
 ---
-title: 让点积自己知道距离：用强类型 Java 重讲 CS336（十四）
-description: 从可学习的位置表讲到正弦编码，再到 RoPE——旋转 Query 和 Key，让点积只看得见相对距离。为什么 RoPE 的接口里没有 Value，以及它并不等于无限上下文。
-date: 2026-12-13
-category: CS336
-tags:
-  - Java
-  - CS336
-  - 位置编码
-  - RoPE
+title: '让点积自己知道距离'
+subtitle: '旋转 Query 和 Key，而不是相加'
+description: '从可学习的位置表讲到正弦编码，再到 RoPE——旋转 Query 和 Key，让点积只看得见相对距离。为什么 RoPE 的接口里没有 Value，以及它并不等于无限上下文。'
+updated: '2026-12-13'
 ---
 
-上一课我们已经基本实现了 Multi-Head Attention。
+上一章我们已经基本实现了 Multi-Head Attention。
 
 但还有一个问题：模型怎么知道 Token 出现在哪个位置？
 
-## 第十四课：Positional Encoding 位置编码
-
-### 14.1 Attention 对顺序的感知
+## 14.1 Attention 对顺序的感知
 
 考虑两个句子：
 
@@ -63,7 +56,7 @@ retrieve(query, permute(memoryA));
 
 Causal Mask 确实隐式带来了部分顺序信息——第 i 个位置只能看见前 i 个，所以「看得见多少」和位置有关。但它约束的是可见范围，不是距离：位置 0 和位置 5 对第 6 个位置来说，都只是「可见」，点积里没有任何一项知道它们离得多远。
 
-### 14.2 最简单的方案：Absolute Position Embedding
+## 14.2 最简单的方案：Absolute Position Embedding
 
 给每个位置也分配一个向量。
 
@@ -127,7 +120,7 @@ embedding.encode(new Position(4096));
 
 能不能不用查找表，直接通过函数算出来？
 
-### 14.3 Sinusoidal Position Encoding
+## 14.3 Sinusoidal Position Encoding
 
 用三角函数生成位置向量：
 
@@ -182,7 +175,7 @@ public final class SinusoidalEmbedding implements PositionEmbedding {
 
 不过现代 LLM 更常用另一种设计：不把位置向量加到 HiddenState 上，而是直接修改 Attention 的匹配过程。
 
-### 14.4 RoPE：Rotary Position Embedding
+## 14.4 RoPE：Rotary Position Embedding
 
 回顾 QKV：
 
@@ -209,7 +202,7 @@ public interface RotaryPositionEncoding {
 
 因为 RoPE 改的是「怎么匹配」，不是「匹配到的东西」。Value 是被读取的内容，它不该随位置变形——否则同一个词在不同位置提供的语义就不一样了。
 
-### 14.5 如何旋转一个向量？
+## 14.5 如何旋转一个向量？
 
 先只考虑二维：
 
@@ -250,7 +243,7 @@ norm(rotate(vector, angle)) == norm(vector);
 
 它只改变方向。而点积恰好对相对方向敏感——这正是 RoPE 选择旋转而不是相加的理由：加法会把长度和方向一起搅乱，旋转只动方向。
 
-### 14.6 RoPE 最精妙的性质
+## 14.6 RoPE 最精妙的性质
 
 假设 Query 位于位置 5，Key 位于位置 2，并假设每前进一个位置旋转 0.5 弧度：
 
@@ -302,7 +295,7 @@ dot(
 
 （真实 RoPE 里每一维的频率不同，旋转量不是「位置 × 常数」，而是「位置 × 该维频率」。上面用单频率是为了让等式看得清。）
 
-### 14.7 从二维扩展到高维
+## 14.7 从二维扩展到高维
 
 真实模型的 HeadDim 通常远大于 2：
 
@@ -398,7 +391,7 @@ RoPE rope = new RoPE(128, 10000.0);
 
 这里采用相邻维度配对的教学实现。部分实际模型采用前后半区配对，加载预训练权重时必须保持对应模型的约定——配对方式错了不会报错，只会让模型悄悄变傻。
 
-### 14.8 将 RoPE 加入 Transformer
+## 14.8 将 RoPE 加入 Transformer
 
 之前的 Attention：
 
@@ -453,6 +446,6 @@ RoPE 不增加可训练参数，不改变 Tensor 的 Shape，也不需要显式�
 | Residual Connection | 待学习 |
 | SwiGLU | 待学习 |
 
-下一课：Normalization（归一化）与 RMSNorm。
+下一章：Normalization（归一化）与 RMSNorm。
 
 研究为什么神经网络堆叠几十层之后，浮点数的尺度会逐渐失控，以及怎么在不破坏主要信息结构的前提下稳定深层网络的训练。
