@@ -222,7 +222,7 @@ public final class CosineScheduler implements LearningRateScheduler {
 }
 ```
 
-这张图上有两个拐点：step 1000 是 warmup 的顶点，之后斜率由平变陡再由陡变平。
+这张图上有两个拐点：step 1000 是 Warmup 的顶点，之后斜率由平变陡再由陡变平。
 
 Scheduler 本质上只是一个确定性函数：
 
@@ -352,7 +352,7 @@ static void clipGradNorm(List<Parameter> parameters, double maxNorm) {
 
 注意范数不有限时直接抛异常，而不是缩放——NaN 乘任何数还是 NaN，缩下去只会把故障藏起来。
 
-另外，裁剪限制的是进入 Optimizer 的原始梯度长度，并不保证 AdamW 最终的参数更新长度也小于这个阈值（第二条是自适应缩放说了算的）。
+另外，裁剪限制的是进入 Optimizer 的原始梯度长度，并不保证 AdamW 最终的参数更新长度也小于这个阈值（后者是自适应缩放说了算的）。
 
 ## 21.8 什么叫模型练炸了？
 

@@ -102,7 +102,7 @@ TokenSequence input = tokenize("[BOS] 我 喜欢 狐狸");
 SequenceLogits output = model.forward(input);
 ```
 
-一次 forward 完成四个预测任务。
+一次 Forward 完成四个预测任务。
 
 输入里的每个位置对应的目标，就是它右边那一个 Token——那张错位图在 19.4。
 
@@ -247,7 +247,7 @@ Shape.of(3, 4);
 // SequenceLength = 4
 ```
 
-一次 forward 完成 12 个预测任务。
+一次 Forward 完成 12 个预测任务。
 
 如果词表大小为 32000：
 

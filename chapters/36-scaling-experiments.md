@@ -1,37 +1,63 @@
 ---
 title: '别先开大炉，先用小实验画出曲线'
 subtitle: 'IsoFLOP 实验、拟合与外推'
-description: '构造固定预算的训练矩阵，拟合幂律并验证外推，将不确定性转化为下一轮实验决策。'
+description: '构造固定预算的训练实验矩阵，拟合幂律并做留一外推验证，把拟合的不确定性转化为下一轮实验的决策依据。'
 ---
 
-上一章给出了一个可计算的经验模型。现在的问题是：系数从哪里来？我们不能拿别人数据上的 Scaling Law 直接预测自己的模型。
+上一章推导了一套可以计算的经验公式。但真要用到自己的项目里，紧接着的问题是：**公式里的五个常数从哪里来？**
+
+既然 Scaling Law 的系数高度依赖具体语料、tokenizer 和训练配方，我们就不能把别人论文里的常数直接拿来预测自己的模型，而只能先花一小笔预算做小规模对照实验，自己把曲线画出来。
 
 ## 36.1 先把实验定义成不可变对象
 
+做缩放实验最怕「跑完一轮发现对比条件没对齐」。动手之前，先把每次试验的输入规格和输出结果固定成不可变 `record`：
+
 ```java title="cs336/ScalingTrial.java"
-public record TrialSpec(String id, DenseConfig model, long tokens,
-    long seed, String tokenizerHash, String datasetHash,
-    String recipeHash) {}
-public record TrialResult(TrialSpec spec, double valNll,
-    double modelFlops, long actualTokens, double wallSeconds,
-    boolean completed) {}
+public record TrialSpec(
+        String id,
+        DenseConfig model,
+        long tokens,
+        long seed,
+        String tokenizerHash,
+        String datasetHash,
+        String recipeHash) {
+}
+
+public record TrialResult(
+        TrialSpec spec,
+        double valNll,
+        double modelFlops,
+        long actualTokens,
+        double wallSeconds,
+        boolean completed) {
+}
 ```
 
-比较时必须统一 tokenizer、数据分布、验证集、模型家族与训练目标。每次实验记录实际 Token 与计算量；训练中途 OOM 或发散不是一个合法的最终 Loss，但消耗的预算仍需记录。不能默默只保留最好的 seed。
+把实验日志交给强类型管理后，几条实验纪律就很容易守住：
+
+- 横向对比的所有试验，必须锁定相同的 `tokenizerHash`、数据分布（`datasetHash`）、验证集、模型家族和训练目标。
+- 每次运行都要记录真实的 `actualTokens` 与 `modelFlops`。
+- 如果某次训练中途 OOM 或 loss 发散（`completed == false`），它不能算作一个合法的最终验证损失，但烧掉的计算预算仍然必须记在账上；更不能事后悄悄删掉较差的随机种子，只保留最好看的那一次。
 
 ## 36.2 IsoFLOP：在同一计算预算内比较规模
 
-假设使用 C≈6ND 的近似口径，将预算分为三个量级。每个预算选择几个参数量不同的模型，再根据预算计算 D。
+有了实验记录，下一步是设计实验网格。如果大致采用 `C ≈ 6ND` 的口径，我们可以先选定几个跨度不同的总算力档位（例如 `6e15`、`2.4e16`、`9.6e16` FLOPs）；在每一档固定算力下，挑选几个参数量不同的模型，再反推出各自能训练多少 Token：
 
 ```java title="cs336/IsoFlopPlan.java"
-record Candidate(long parameters,long tokens,double estimatedFlops) {}
-List<Candidate> isoFlop(double budget,List<Long> modelSizes) {
-    return modelSizes.stream().map(n -> {
-        long d = (long)Math.floor(budget/(6.0*n));
-        return new Candidate(n,d,6.0*n*d);
-    }).toList();
+record Candidate(long parameters, long tokens, double estimatedFlops) {
+}
+
+List<Candidate> isoFlop(double budget, List<Long> modelSizes) {
+    return modelSizes.stream()
+            .map(n -> {
+                long d = (long) Math.floor(budget / (6.0 * n));
+                return new Candidate(n, d, 6.0 * n * d);
+            })
+            .toList();
 }
 ```
+
+这就构成了一个典型的 IsoFLOP（「等算力」）实验矩阵：
 
 ```data title="示意实验网格（非实测）"
 预算 FLOPs | 模型 M | Token M
@@ -46,81 +72,127 @@ List<Candidate> isoFlop(double budget,List<Long> modelSizes) {
 9.6e16 | 160 | 100
 ```
 
-每档至少应覆盖预计最优点的两侧。若最好的点始终位于搜索边缘，不能宣称已经找到最优，应该扩大该方向或重新设计网格。上表只是演示实验设计，不表示这些规模一定可在某种免费 GPU 上运行。
+设计网格时有一个关键原则：每一档预算下选的模型大小，都应该尽量把预期最优点包在中间。如果某档实验里验证损失最低的点总是落在最左边或最右边的边缘上，就不能宣称自己已经找到了最优点，而必须朝那个方向继续扩展搜索范围。
+
+再次提醒，上表只是实验设计的示意，不代表这些规模一定能在某种免费 GPU 上顺利跑完。
 
 ## 36.3 公平的训练配方
 
-不同规模的最佳学习率、batch 和 warmup 可能不同。强行固定全部超参数可能让某一规模处于不合理状态；反过来为某组模型投入远更多调参预算也不公平。
+跨规模比较时，超参数配方很容易成为隐藏的偏差来源。不同参数规模对应的最佳学习率、Batch 大小和 warmup 比例往往不同：强行把全部超参数锁死，可能让某几个规模处于明显次优的状态；反过来，只给其中某一组模型投入远超其他组的调参精力，同样不公平。
 
 ```java
-record Recipe(double peakLr,double minLr,double warmupFraction,
-              long tokensPerUpdate,double weightDecay) {}
+record Recipe(
+        double peakLr,
+        double minLr,
+        double warmupFraction,
+        long tokensPerUpdate,
+        double weightDecay) {
+}
 ```
 
-选择预先声明的统一调参规则或按规模的小网格；每条 run 使用与目标训练长度匹配的 schedule。不能把一个为 1B Token 设计的长 cosine schedule 的 10M Token checkpoint，直接视为专门针对 10M Token 预算训练的等价模型。
+更稳妥的做法，是事先定好统一的调参规则（或者按规模设计小网格）。
+
+尤其要注意学习率调度器的长度对齐：**每一条试验 run 必须使用与它自己的目标训练 Token 数相匹配的 schedule**。比如你正在跑一条 1B Token 的长 cosine 衰减曲线，走到 10M Token 时存下一个中间 checkpoint——此时的学习率几乎还没开始衰减，绝对不能把它当成「专门用 10M Token 预算训练出来的等价模型」拿去做拟合。
 
 ## 36.4 拟合的目标是什么？
 
-对完成的 run，拟合第 35 章的经验式。把正系数使用 log 参数化，可以让优化器在无约束空间搜索而不产生负的 A、B、α、β。
+收集到一批顺利完成的 `TrialResult` 之后，就可以拟合第 35 章的经验公式 `L(N, D)` 了。
+
+直接优化原始系数很容易遇到 `A`、`B`、`α`、`β` 跑成负数的问题。一个很实用的技巧是在优化器里做对数参数化，让无约束优化器在实数域上自由搜索，再通过 `Math.exp(...)` 保证解码出的系数严格为正：
 
 ```java title="cs336/FitObjective.java"
-record RawLaw(double e,double logA,double logB,
-              double logAlpha,double logBeta) {
+record RawLaw(
+        double e,
+        double logA,
+        double logB,
+        double logAlpha,
+        double logBeta) {
+
     ScalingLaw decode() {
-        return new ScalingLaw(e,Math.exp(logA),Math.exp(logB),
-            Math.exp(logAlpha),Math.exp(logBeta));
+        return new ScalingLaw(
+                e,
+                Math.exp(logA),
+                Math.exp(logB),
+                Math.exp(logAlpha),
+                Math.exp(logBeta));
     }
 }
-double objective(RawLaw raw,List<TrialResult> runs) {
+
+double objective(RawLaw raw, List<TrialResult> runs) {
     ScalingLaw law = raw.decode();
     double sum = 0;
+
     for (TrialResult run : runs) {
-        double prediction = law.predict(run.spec().model().totalParams(),
-                                       run.actualTokens());
-        double err = prediction-run.valNll();
-        sum += err*err;
+        double prediction = law.predict(
+                run.spec().model().totalParams(),
+                run.actualTokens());
+        double err = prediction - run.valNll();
+        sum += err * err;
     }
-    return sum/runs.size();
+
+    return sum / runs.size();
 }
 ```
 
-约束 e 为合理非负范围，避免极端外推；优化可以使用数值梯度、L-BFGS 或其他非线性最小二乘求解器。N、D 的尺度巨大时建议在拟合前明确归一化单位。若噪声重尾，可比较 Huber loss 等稳健目标。
+写拟合脚本时还有几个容易踩坑的数值细节：
+
+- **限制渐近项 `e`**：把 `e` 约束在合理的非负区间内，避免外推时算出负的不可约损失。
+- **单位归一化**：参数量 `N` 和 Token 数 `D` 动辄跨越好几个数量级，送进数值梯度、L-BFGS 或非线性最小二乘求解器之前，先对 `N`、`D` 做尺度归一化，能显著改善收敛性。
+- **稳健损失**：如果个别实验受噪声影响呈现重尾误差，可以把均方误差换成 Huber loss 做一轮对比。
 
 ## 36.5 更容易实现的方法：拟合最优点
 
-每个 IsoFLOP 档位画出 valLoss 对 log(N) 的曲线，在最小值附近用二次函数拟合。找到 Nopt 后，对不同预算的 log(Nopt) 与 log(C) 做线性回归。
+除了直接拟合五参数的二维损失曲面，还有一种实现起来更稳健的经典做法：在每一档 IsoFLOP 预算下，画出验证损失对 `log(N)` 的 U 形曲线，在谷底附近用二次多项式拟出该预算下的最优点 `Nopt`；收集齐几个预算档位的最优点后，再直接对 `log(Nopt)` 和 `log(C)` 做一元线性回归：
 
 ```java
-record OptimalPoint(double budget,double parameters,double loss) {}
-record LogLinearFit(double intercept,double slope) {
+record OptimalPoint(double budget, double parameters, double loss) {
+}
+
+record LogLinearFit(double intercept, double slope) {
+
     double predict(double budget) {
-        return Math.exp(intercept+slope*Math.log(budget));
+        return Math.exp(intercept + slope * Math.log(budget));
     }
 }
 ```
 
-Slope 就是预算规模的增长指数。少数点的二次拟合只适合局部；若曲率为负或顶点在观测区间外，就不应采信。可分离 Loss 模型与 IsoFLOP 最优点拟合是两个相关但不同的估计方法。
+这里的 `slope` 直接给出了最优模型规模随预算增长的幂律指数。
+
+不过要注意它的适用边界：拿三五个点做二次曲线拟合只适合局部找谷底。如果拟出来的抛物线开口朝下（曲率为负），或者算出来的顶点跑出了实际观测的模型范围之外，这个 `Nopt` 就不能采信。此外也需分清，直接拟合可分离的 `L(N, D)` 模型与拟合 IsoFLOP 最优点曲线，是两种相关但并不完全等价的估计途径。
 
 ## 36.6 验证外推，而不是只报拟合误差
+
+拟合出一条漂亮曲线并不难，难的是它往高算力外推时准不准。验证时不能只看训练点上的拟合残差，而应该把最高那一档预算保留下来当做外推测试集：
 
 ```java
 List<TrialResult> train = lowerBudgetRuns();
 List<TrialResult> holdout = highestBudgetRuns();
+
 ScalingLaw law = fit(train);
 PredictionError error = evaluate(law, holdout);
 ```
 
-把高预算档位保留为外推验证，而不是随机拆散相邻 checkpoint。多个 checkpoint 同一 run 的误差相关，不能当作完全独立样本。可以按独立 run 或数据 seed bootstrap，重新拟合得到预测区间。外推越远，不确定性一般越大；不能用很高的训练 R² 掩盖域外失效。
+做留一外推验证时，切忌把同一条训练轨迹上的相邻 checkpoint 随机拆成训练集和验证集——同一条 run 上的多个 checkpoint 误差高度相关，根本不是独立样本。
+
+如果想评估预测结果的不确定性，应当按**独立的 run** 或**数据随机种子**做 bootstrap 重采样、多次重新拟合来画出预测区间。外推跨越的量级越大，不确定性通常越高；决不能用很高的样本内 `R²` 来掩盖域外失效的风险。
 
 ## 36.7 一个可证伪的实验规则
 
+在把真正的大炉点着之前，先预注册一套可证伪的决策判据：
+
 ```java
-record DecisionRule(double maxHoldoutNllError,
-                    double minImprovement, double maxBudget) {}
+record DecisionRule(
+        double maxHoldoutNllError,
+        double minImprovement,
+        double maxBudget) {
+}
 ```
 
-预注册判据：若保留预算上误差超过容忍阈值，停止盲目扩炉，检查 schedule、数据重复、架构变化与拟合函数。若预测的两种方案差异小于 seed 间波动，追加复现实验，而不是假装小数点后三位有决定性意义。
+这套规则可以在关键时刻帮你省下大笔算力：
 
-最终交付应包含原始 ledger、可复现配置、Loss 拟合、固定预算曲线、外推验证、下一轮候选及资源估算。CS336 Assignment 3 使用训练 API 查询结果进行 scaling 拟合；这里同样的实验协议也适用于自己的小模型。
+- 一旦在保留的高预算档位上，外推误差超过了 `maxHoldoutNllError`，就立刻停下盲目扩炉，回头排查 schedule 长度、数据重复、架构微调或拟合函数本身的问题。
+- 如果模型预测出两种候选方案的损失差距，还没有同一配置换不同随机种子的波动大，就应该补跑复现实验，而不是假装小数点后第三位有什么决定性意义。
 
-下一卷：训练得到的是参数，部署还需要一套完全不同的执行系统。
+一套完整的 Scaling 实验交付，应当包含原始实验账本、可复现配置、Loss 拟合结果、固定预算曲线、外推验证误差、下一轮候选清单以及资源预算估算。在 CS336 Assignment 3 中，大家会利用训练 API 返回的结果完成 scaling 拟合；而这里整理出的整套实验协议，同样完全适用于自己训练小模型的工程实践。
+
+下一卷：训练把参数定型了，但真正把模型部署上线去服务用户请求时，我们要面对的是一套截然不同的执行系统。

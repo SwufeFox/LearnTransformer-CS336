@@ -119,8 +119,8 @@ double slope = (newLoss - oldLoss) / epsilon;
 
 这个结果非常重要。它告诉我们，在当前参数附近：
 
-- 增大 weight 会使 Loss 下降。
-- 减小 weight 会使 Loss 上升。
+- 增大 `weight` 会使 Loss 下降。
+- 减小 `weight` 会使 Loss 上升。
 - 参数每增加一个极小单位，Loss 的变化速率约为 −36。
 
 把这个操作抽象成接口：
@@ -145,7 +145,7 @@ static double derivative(ScalarFunction function, double input) {
 }
 ```
 
-当 epsilon 趋近于零时，这个变化率在可微点趋近于真正的导数（Derivative）。
+当 `epsilon` 趋近于零时，这个变化率在可微点趋近于真正的导数（Derivative）。
 
 这个写法本身有个代价：为了得到一个数，要算两次前向。第 7.6 节会来找它算账。
 

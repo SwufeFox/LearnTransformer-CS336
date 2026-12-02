@@ -331,7 +331,7 @@ flowchart LR
   F --> G["Vector 上下文相关表示"]
 ```
 
-注意 `subList(0, position + 1)` 那一行：它保证第 i 个位置只看得见 0..i。
+注意 `subList(0, position + 1)` 那一行：它保证第 `i` 个位置只看得见 `0..i`。
 
 这是因果掩码的最朴素形态——不靠加一个负无穷大的 mask 矩阵，而是干脆不把未来的 Token 放进 `sources`。
 

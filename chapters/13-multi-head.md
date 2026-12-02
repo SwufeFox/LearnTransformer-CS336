@@ -222,11 +222,11 @@ Tensor input;
 
 | 符号 | Java 字段 | 值 |
 | --- | --- | --- |
-| B | batchSize | 8 |
-| T | sequenceLength | 1024 |
-| D | hiddenDim | 512 |
-| H | numHeads | 8 |
-| K | headDim | 64 |
+| B | `batchSize` | 8 |
+| T | `sequenceLength` | 1024 |
+| D | `hiddenDim` | 512 |
+| H | `numHeads` | 8 |
+| K | `headDim` | 64 |
 
 ### Step 2：QKV 投影
 
@@ -262,7 +262,7 @@ v = v.transpose(1, 2);
 
 此时每个 Batch 的每个 Head 都拿到一个独立的 `T × K` 矩阵。
 
-这一步的 transpose 就是第十章那个「只换 stride、不搬数据」的转置——随后的 `matmul` 会逼它变成真正连续的布局。
+这一步的 `transpose` 就是第十章那个「只换 stride、不搬数据」的转置——随后的 `matmul` 会逼它变成真正连续的布局。
 
 ## 13.6 批量计算 Attention
 

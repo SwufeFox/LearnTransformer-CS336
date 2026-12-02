@@ -232,7 +232,7 @@ train(batchSize = 64, steps = 1);
 
 尤其对 AdamW：前者会把 First Moment、Second Moment 和 `step` 计数器更新 32 次，后者只更新一次。学习率调度也会按 32 步而不是 1 步推进。
 
-## 22.5 为什么 Loss 要除以 accumulationSteps？
+## 22.5 为什么 Loss 要除以 `accumulationSteps`？
 
 假设四个 Micro Batch 分别给出：
 

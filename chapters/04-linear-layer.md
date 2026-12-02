@@ -53,7 +53,7 @@ forward(1.0) | 1.20 | 1.0 × 1.2 + 0.0
 
 改变参数，就能改变函数行为。
 
-严格来说，带有 bias 的变换在数学上叫仿射变换（Affine Transformation），但深度学习里通常还是叫 Linear Layer。这个用词不严谨是行业惯例，知道就行。
+严格来说，带有 `bias` 的变换在数学上叫仿射变换（Affine Transformation），但深度学习里通常还是叫 Linear Layer。这个用词不严谨是行业惯例，知道就行。
 
 ## 4.2 多个输入，一个输出
 
@@ -101,7 +101,7 @@ public record LinearNeuron(Vector weight, double bias) {
 Vector -> double
 ```
 
-维度从 N 塌缩成了 1。注意 `dot` 自带维度检查，所以这里不需要再写一遍 if。
+维度从 N 塌缩成了 1。注意 `dot` 自带维度检查，所以这里不需要再写一遍 `if`。
 
 ## 4.3 多个输入，多个输出
 
