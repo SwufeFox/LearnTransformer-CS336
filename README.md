@@ -8,13 +8,13 @@
 ## 结构
 
 ```text
-SUMMARY.md              # 五卷、二十三章的目录
+SUMMARY.md              # 十一卷、五十章的目录
 book.json               # 书名、副标题、版本、简介
 chapters/
   00-…                  # 章节目录（本仓库从 01 开始）
   01-language-model.md
   …
-  23-checkpointing.md
+  50-training-system.md
 images/
   favicon.svg
 ```
@@ -51,10 +51,30 @@ npx --yes @swufefox/ak-book build --content . --out ./out
 | 第三卷 | 06–08 | 损失函数、导数与梯度、手写自动微分 |
 | 第四卷 | 09–14 | 张量与 stride、四种张量运算、自注意力、QKV、多头、RoPE |
 | 第五卷 | 15–23 | RMSNorm、残差、SwiGLU、LM Head、Teacher Forcing、优化器、调度、梯度累积、检查点 |
+| 第六卷 | 24–29 | 混合精度、Roofline、GPU/Triton、FlashAttention、注意力变体、MoE |
+| 第七卷 | 30–33 | DP、TP、PP、ZeRO/FSDP 与通信、状态分片 |
+| 第八卷 | 34–36 | 计算预算、Chinchilla、IsoFLOP 实验与 Scaling Law 拟合 |
+| 第九卷 | 37–40 | KV Cache、动态批处理、量化、Speculative Decoding |
+| 第十卷 | 41–44 | Byte-level BPE、网页清洗、MinHash、数据配比、评估与消融 |
+| 第十一卷 | 45–50 | Mid-training、SFT/LoRA、奖励模型、PPO、DPO、GRPO/RLVR、完整工程与多模态扩展 |
+
+## 课程覆盖
+
+本书依照 [Stanford CS336 2026](https://cs336.stanford.edu/) 的主要主题自行组织，并非官方课次、讲义译本或可直接提交的作业答案。
+
+| 官方作业主题 | 本书相关章节 |
+| --- | --- |
+| Basics | 01–22、41 |
+| Systems | 23–33 |
+| Scaling | 34–36、44 |
+| Data | 41–44 |
+| Alignment and Reasoning RL | 45–49 |
+
+推理系统见 37–40；完整工程和多模态扩展见 50。
 
 ## 约定
 
-- 所有接口都是教学用的最小形状，省略了构造器、批量适配和完整张量后端。
+- 接口和代码片段用于逐步推导，通常省略构造器、批量适配和完整张量后端；并不是一套已编译、已测试的 Java 训练框架。涉及真实 Triton 或 GPU 后端时，会明确区分设备代码与 Java 教学规格。
 - 代码块标注 `title="cs336/X.java"`，表示这一段在书里对应的文件。
 - 图一律用 `sketch` / `mermaid` / `echarts` 现画，不依赖外部图片。
 

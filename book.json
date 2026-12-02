@@ -5,10 +5,10 @@
     "en": "From predict(context) to a trainable Transformer"
   },
   "suffix": " / typed notes",
-  "edition": "v1.0",
+  "edition": "v1.1",
   "description": {
-    "zh": "把 Stanford CS336 从头讲一遍，但换成 Java 21：强类型接口、record、不可变数据，让编译器替你盯着形状和单位。二十三个章节，一次一个核心概念。",
-    "en": "Stanford CS336 rewritten in strongly typed Java 21 — one core concept per chapter, from an interface to a trainable Transformer."
+    "zh": "把 Stanford CS336 从头讲一遍，但换成 Java 21：强类型接口、record、不可变数据。十一卷五十章，从语言模型接口到计算系统、Scaling Laws、推理、数据工程和后训练。",
+    "en": "Stanford CS336 in strongly typed Java 21 — fifty chapters on model foundations, systems, scaling, inference, data, alignment and reasoning RL."
   },
   "favicon": "/content/images/favicon.svg",
   "numbering": true
